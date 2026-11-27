@@ -123,10 +123,14 @@
       <details id="card-guide" class="card-guide">
         <summary data-i18n="cardGuide"></summary>
         <div class="card-previews">
+          <img data-src="./assets/targets/card-preview-2.png" width="256" height="256"
+               data-i18n-alt="cardV4Front" alt="New Whaley recognition image (front)" />
+          <img data-src="./assets/targets/card-preview-3.png" width="256" height="256"
+               data-i18n-alt="cardV4Back" alt="New Whaley recognition image (back)" />
           <img data-src="./assets/targets/card-preview-0.png" width="256" height="366"
-               data-i18n-alt="cardFront" alt="Whaley recognition image" />
+               data-i18n-alt="cardFront" alt="Classic Whaley recognition image" />
           <img data-src="./assets/targets/card-preview-1.png" width="256" height="366"
-               data-i18n-alt="cardBack" alt="Mirrored Whaley recognition image" />
+               data-i18n-alt="cardBack" alt="Mirrored classic Whaley recognition image" />
         </div>
         <p data-i18n="cardPreviewNote"></p>
       </details>
@@ -215,8 +219,16 @@
         <!-- Spine container will be added via THREE.js -->
     </a-entity>
 
-    <a-entity id="whaley-target-1" mindar-image-target="targetIndex: 1">
+    <a-entity id="whaley-target-1" mindar-image-target="targetIndex: 1" data-mirror="true">
         <!-- Mirrored spine will be shown here -->
+    </a-entity>
+
+    <a-entity id="whaley-target-2" mindar-image-target="targetIndex: 2">
+        <!-- New v4 card (front) -->
+    </a-entity>
+
+    <a-entity id="whaley-target-3" mindar-image-target="targetIndex: 3" data-mirror="true">
+        <!-- New v4 card (back, mirrored spine) -->
     </a-entity>
 </a-scene>
 

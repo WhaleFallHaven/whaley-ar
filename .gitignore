@@ -139,7 +139,8 @@ dist
 
 # MindAR / asset files
 *.mind.temp
-# (Keep your final .mind files, but ignore any temp/CLI output folders)
+# Keep compiled .mind files and lightweight card-preview-*.png; ignore raw high-res marker PNGs
+whaley-cubes-w-texts-v4-*.png
 
 # OS / editor junk
 .DS_Store

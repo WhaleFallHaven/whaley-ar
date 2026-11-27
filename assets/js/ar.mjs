@@ -42,8 +42,8 @@ export async function createExperience(scene, assets, onError = () => {}, onTrac
   // after permission is granted. Keep the object URL alive for camera retries.
   const targetUrl = URL.createObjectURL(assets.target);
   arSystem.imageTargetSrc = targetUrl;
-  const targets = [0, 1].map(index => document.getElementById('whaley-target-' + index));
-  const visible = [false, false];
+  const targets = Array.from(scene.querySelectorAll('[mindar-image-target]'));
+  const visible = targets.map(() => false);
   let activeTarget = null, isAnimating = false, greeting = false, started = false, poisoned = false, pending;
   let session = 0;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -116,13 +116,15 @@ export async function createExperience(scene, assets, onError = () => {}, onTrac
     report();
   };
   const selectTarget = () => {
-    const next = visible[0] ? 0 : visible[1] ? 1 : null;
+    const nextIndex = visible.indexOf(true);
+    const next = nextIndex === -1 ? null : nextIndex;
     if (next === activeTarget) return;
     activeTarget = next;
     skeletonMesh.removeFromParent();
     if (next === null) { isAnimating = false; greeting = false; report(); return; }
     targets[next].object3D.add(skeletonMesh);
-    skeletonMesh.scale.set(next === 0 ? 0.0005 : -0.0005, 0.0005, 0.0005);
+    const mirrored = targets[next].dataset.mirror === 'true';
+    skeletonMesh.scale.set(mirrored ? -0.0005 : 0.0005, 0.0005, 0.0005);
     idle();
   };
   targets.forEach((target, index) => {
