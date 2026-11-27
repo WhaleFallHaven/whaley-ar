@@ -1,6 +1,6 @@
 // Small, dependency-free startup helpers. Importing this file never starts a camera.
-export function startupError(key, requiresReload = false) {
-  return Object.assign(new Error(key), { key, requiresReload });
+export function startupError(key, requiresReload = false, hintKey = '') {
+  return Object.assign(new Error(key), { key, requiresReload, hintKey });
 }
 
 export function withTimeout(promise, milliseconds, error) {

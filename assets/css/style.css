@@ -289,6 +289,19 @@ hgroup { margin: 0; }
   transform: translateY(-2px);
   animation: none;
 }
+#start-button[data-state="retry"],
+#start-button[data-state="reload"] {
+  border-color: var(--color-warn);
+  background: rgba(244, 163, 66, 0.14);
+  color: var(--color-text-primary);
+  box-shadow: none;
+  animation: none;
+}
+#start-button[data-state="retry"]:hover:not(:disabled),
+#start-button[data-state="reload"]:hover:not(:disabled) {
+  background: rgba(244, 163, 66, 0.24);
+  box-shadow: none;
+}
 #start-button:disabled {
   border-color: rgba(255, 255, 255, 0.1);
   color: var(--color-text-muted);
@@ -305,19 +318,23 @@ hgroup { margin: 0; }
    LOADING STATES
    ============================================================ */
 #loading-indicator {
-  display: none;
-  margin-top: 20px;
+  margin: 16px auto 0;
+  max-width: 260px;
 }
-.spinner {
-  width: 24px;
-  height: 24px;
-  border: 1.5px solid rgba(92, 184, 212, 0.15);
-  border-top-color: var(--color-whale);   /* blue — distinct from teal progress bar */
-  border-radius: 50%;
-  animation: spin 0.85s linear infinite;
-  margin: 0 auto;
+.load-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(92, 184, 212, 0.18);
+  overflow: hidden;
 }
-@keyframes spin { to { transform: rotate(360deg); } }
+.load-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-whale);
+  transition: width 0.35s var(--ease-out);
+}
 #loading-indicator p {
   color: var(--color-text-secondary);
   font-size: 0.875rem;
@@ -330,15 +347,32 @@ hgroup { margin: 0; }
    ERROR MESSAGE — announced via role="alert"
    ============================================================ */
 #error-message {
-  margin-top: 20px;
+  margin: 16px auto 0;
+  padding: 12px 16px;
+  max-width: 34ch;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 123, 134, 0.32);
+  background: rgba(255, 123, 134, 0.08);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+#error-title {
+  margin: 0;
   color: var(--color-error);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+#error-hint {
+  margin: 8px 0 0;
+  color: var(--color-text-primary);
   font-size: 0.875rem;
   line-height: 1.6;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  max-width: 28ch;
-  margin-left: auto;
-  margin-right: auto;
+  font-weight: 300;
+}
+#normal-interface.has-error .camera-note {
+  display: none;
 }
 
 /* ============================================================

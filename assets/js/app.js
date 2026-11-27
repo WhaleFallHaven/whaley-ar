@@ -5,10 +5,16 @@
   WhaleyI18n.injectSwitcher();
   const t = key => WhaleyI18n.t(key);
   const overlay = document.getElementById('ui-overlay');
+  const normalInterface = document.getElementById('normal-interface');
   const button = document.getElementById('start-button');
   const loading = document.getElementById('loading-indicator');
+  const progress = document.getElementById('loading-progress');
+  const progressFill = progress.querySelector('.load-fill');
   const stage = loading.querySelector('p');
   const errorBox = document.getElementById('error-message');
+  const errorTitle = document.getElementById('error-title');
+  const errorHint = document.getElementById('error-hint');
+  const cameraNote = document.querySelector('.camera-note');
   const hud = document.getElementById('ar-hud');
   const exitButton = document.getElementById('exit-ar');
   const hintToggle = document.getElementById('toggle-hints');
@@ -19,15 +25,31 @@
     element.dataset.i18n = key;
     element.textContent = t(key);
   };
-  const setButton = (key, busy) => {
+  const makeError = (key, requiresReload = false, hintKey = '') =>
+    Object.assign(new Error(key), { key, requiresReload, hintKey });
+  const setButton = (key, busy, state = '') => {
     translate(button, key);
     button.disabled = busy;
     button.setAttribute('aria-disabled', String(busy));
     button.setAttribute('aria-busy', String(busy));
+    if (state) button.dataset.state = state;
+    else delete button.dataset.state;
   };
-  const setStage = key => {
+  const setStage = (key, step = 1, total = 3) => {
     translate(stage, key);
-    loading.style.display = 'block';
+    progress.setAttribute('aria-valuemax', String(total));
+    progress.setAttribute('aria-valuenow', String(step));
+    progressFill.style.width = `${Math.round((step / total) * 100)}%`;
+    loading.hidden = false;
+  };
+  const clearError = () => {
+    normalInterface.classList.remove('has-error');
+    errorBox.hidden = true;
+    errorHint.hidden = true;
+    delete errorTitle.dataset.i18n;
+    delete errorHint.dataset.i18n;
+    errorTitle.textContent = '';
+    errorHint.textContent = '';
   };
 
   const drawer = document.getElementById('copyright-drawer');
@@ -148,10 +170,19 @@
   const fail = error => {
     console.error('Whaley startup:', error);
     reload = Boolean(error.requiresReload);
-    translate(errorBox, error.key || 'errRuntime');
-    errorBox.style.display = 'block';
-    loading.style.display = 'none';
-    setButton(reload ? 'btnReload' : 'btnRetry', false);
+    translate(errorTitle, error.key || 'errRuntime');
+    if (error.hintKey) {
+      translate(errorHint, error.hintKey);
+      errorHint.hidden = false;
+    } else {
+      delete errorHint.dataset.i18n;
+      errorHint.textContent = '';
+      errorHint.hidden = true;
+    }
+    normalInterface.classList.add('has-error');
+    errorBox.hidden = false;
+    loading.hidden = true;
+    setButton(reload ? 'btnReload' : 'btnRetry', false, reload ? 'reload' : 'retry');
     showAR(false, inAR);
   };
 
@@ -159,19 +190,19 @@
     if (runtime) return runtime;
     if (preparation) return preparation;
     preparation = (async () => {
-      setStage('runtimeLoading');
+      setStage('runtimeLoading', 1, 3);
       // Catch failed or stalled module imports here so the shell stays usable.
       // Imports cannot be cancelled safely; a timed-out import requires reload.
       let timer;
       try {
         helpers = helpers || await Promise.race([
-          import('./startup.mjs'),
+          import('./startup.js'),
           new Promise((_, reject) => {
-            timer = setTimeout(() => reject({ key: 'errRuntimeTimeout', requiresReload: true }), 30000);
+            timer = setTimeout(() => reject(makeError('errRuntimeTimeout', true)), 30000);
           }),
         ]);
       } catch (error) {
-        throw error.key ? error : { key: 'errRuntimeReload', requiresReload: true };
+        throw error.key ? error : makeError('errRuntimeReload', true);
       } finally { clearTimeout(timer); }
       loadAssets = loadAssets || helpers.createAssetLoader();
       const assetsPromise = loadAssets();
@@ -180,7 +211,7 @@
         await helpers.loadScript('https://cdn.jsdelivr.net/gh/BillyPung/mind-ar-js/mindar-image-aframe.prod.js',
           () => Boolean(window.AFRAME.components['mindar-image']));
       })();
-      const modulePromise = helpers.withTimeout(import('./ar.mjs'), 30000,
+      const modulePromise = helpers.withTimeout(import('./ar.js'), 30000,
         helpers.startupError('errRuntimeTimeout', true)).catch(error => {
           throw error.key ? error : helpers.startupError('errRuntimeReload', true);
         });
@@ -193,7 +224,7 @@
       }
       const ar = results[1].value;
       const assets = results[2].value;
-      setStage('modelPreparing');
+      setStage('modelPreparing', 2, 3);
       if (!scene) {
         const fragment = document.getElementById('ar-scene-template').content.cloneNode(true);
         scene = fragment.querySelector('a-scene');
@@ -217,14 +248,23 @@
   button.addEventListener('click', async () => {
     if (reload) { location.reload(); return; }
     if (starting) return;
+    if (!window.isSecureContext) {
+      fail(makeError('errSecureContext'));
+      return;
+    }
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      fail(makeError('errUnsupportedCamera'));
+      return;
+    }
     starting = true;
-    errorBox.style.display = 'none';
+    clearError();
+    translate(cameraNote, 'cameraHint');
     setButton('btnLoading', true);
     try {
       const experience = await prepare();
-      setStage('arLoading');
+      setStage('arLoading', 3, 3);
       await experience.start();
-      loading.style.display = 'none';
+      loading.hidden = true;
       hasSeenWhaley = false;
       setHint('searching');
       showAR(true);
@@ -236,7 +276,8 @@
   function exitAR(focus = true) {
     if (!inAR) return;
     runtime.stop();
-    translate(document.querySelector('.camera-note'), 'cameraStopped');
+    clearError();
+    translate(cameraNote, 'cameraStopped');
     setButton('btnReady', false);
     showAR(false, focus);
   }
@@ -244,12 +285,6 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) exitAR(false); });
   window.addEventListener('pagehide', () => exitAR(false));
 
-  setButton('btnPreparing', true);
-  // Let the lightweight translated shell paint before starting network/CPU work.
-  requestAnimationFrame(() => setTimeout(() => {
-    prepare().then(() => {
-      loading.style.display = 'none';
-      setButton('btnReady', false);
-    }).catch(fail);
-  }, 0));
+  // Opt-in startup: Start is immediately actionable and nothing downloads until tapped.
+  setButton('btnReady', false);
 }());

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAssetLoader, waitForScene, withTimeout, startupError } from '../assets/js/startup.mjs';
+import { createAssetLoader, waitForScene, withTimeout, startupError } from '../assets/js/startup.js';
 
 class Scene extends EventTarget {
   constructor(loaded = false) { super(); this.hasLoaded = loaded; }
@@ -88,4 +88,12 @@ test('an aborted late response cannot overwrite the retry cache', async () => {
 test('uncancellable dependency timeouts explicitly require reload', async () => {
   await assert.rejects(withTimeout(new Promise(() => {}), 5, startupError('errRuntimeTimeout', true)),
     { key: 'errRuntimeTimeout', requiresReload: true });
+});
+
+test('startupError constructs an Error instance with optional recovery hintKey', () => {
+  const err = startupError('errCameraDenied', false, 'errCameraDeniedHint');
+  assert.ok(err instanceof Error);
+  assert.equal(err.key, 'errCameraDenied');
+  assert.equal(err.requiresReload, false);
+  assert.equal(err.hintKey, 'errCameraDeniedHint');
 });

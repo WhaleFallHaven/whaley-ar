@@ -112,12 +112,37 @@
         aria-busy: tells AT the button is in a loading state.
         aria-disabled mirrors the disabled attribute for AT that
         may not honour the native disabled state consistently.
+        Opt-in: Start is ready immediately; nothing downloads until tap.
       -->
       <button id="start-button"
-              disabled
-              aria-disabled="true"
+              aria-disabled="false"
               aria-busy="false"
-              data-i18n="btnPreparing"></button>
+              data-i18n="btnReady"></button>
+
+      <div id="loading-indicator" role="status" aria-live="polite" hidden>
+        <div class="load-track"
+             id="loading-progress"
+             role="progressbar"
+             aria-valuemin="0"
+             aria-valuemax="3"
+             aria-valuenow="0">
+          <div class="load-fill"></div>
+        </div>
+        <p data-i18n="arLoading"></p>
+      </div>
+
+      <!--
+        role="alert" + aria-live="assertive": error text is announced
+        immediately and sits directly under the Start button so cause
+        and recovery stay visually paired even when the card guide is open.
+      -->
+      <div id="error-message"
+           role="alert"
+           aria-live="assertive"
+           hidden>
+        <p id="error-title"></p>
+        <p id="error-hint" hidden></p>
+      </div>
 
       <p class="camera-note" data-i18n="cameraHint"></p>
       <details id="card-guide" class="card-guide">
@@ -134,22 +159,6 @@
         </div>
         <p data-i18n="cardPreviewNote"></p>
       </details>
-
-      <div id="loading-indicator" role="status" aria-live="polite">
-        <div class="spinner" aria-hidden="true"></div>
-        <p data-i18n="arLoading"></p>
-      </div>
-
-      <!--
-        role="alert" + aria-live="assertive": error text is announced
-        immediately and interrupts any current screen reader speech.
-        app.js sets data-i18n with each error so language changes
-        keep the recovery message and button label in sync.
-      -->
-      <div id="error-message"
-           role="alert"
-           aria-live="assertive"
-           style="display: none;"></div>
     </div>
 
   </div>

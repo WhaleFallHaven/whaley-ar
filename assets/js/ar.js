@@ -1,5 +1,5 @@
 import * as spine from 'spine-threejs';
-import { decodeTexture, startupError } from './startup.mjs';
+import { decodeTexture, startupError } from './startup.js';
 
 // Construct once. Camera retries reuse these decoded assets and this mesh.
 export async function createExperience(scene, assets, onError = () => {}, onTracking = () => {}) {
@@ -202,8 +202,8 @@ export async function createExperience(scene, assets, onError = () => {}, onTrac
       return startupError('errArReload', true);
     }
     const error = event.detail?.error;
-    if (error?.name === 'NotAllowedError') return startupError('errCameraDenied');
-    if (error?.name === 'NotFoundError') return startupError('errCameraNotFound');
+    if (error?.name === 'NotAllowedError') return startupError('errCameraDenied', false, 'errCameraDeniedHint');
+    if (error?.name === 'NotFoundError') return startupError('errCameraNotFound', false, 'errCameraNotFoundHint');
     return startupError('errArGeneric');
   }
   // A late event from a timed-out, uncancellable vendor operation must never

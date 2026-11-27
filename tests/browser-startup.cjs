@@ -88,8 +88,12 @@ test('blocked AR script presents Retry and recovers without a duplicate scene', 
   let blocked = true;
   await page.route('https://aframe.io/releases/1.7.0/aframe.min.js', route => blocked ? route.abort() : route.fallback());
   await page.goto(base);
+  await ready(page);
+  await page.locator('#start-button').click();
   await page.locator('#error-message').waitFor({ state: 'visible', timeout: 40000 });
   assert.equal(await page.locator('#start-button').innerText(), 'Retry');
+  assert.equal(await page.locator('#start-button').getAttribute('data-state'), 'retry');
+  assert.equal(await page.locator('.camera-note').isVisible(), false);
   assert.equal(await page.locator('a-scene').count(), 0);
   blocked = false;
   await page.locator('#start-button').click();
@@ -97,7 +101,7 @@ test('blocked AR script presents Retry and recovers without a duplicate scene', 
   assert.equal(await page.locator('a-scene').count(), 1);
 });
 
-test('model downloads before Start; camera denial and retry reuse assets and interaction', async t => {
+test('nothing downloads before Start; camera denial shows recovery hint and retry reuses assets', async t => {
   const page = await openPage(t);
   const requests = [];
   page.on('request', request => { if (/\/assets\/(spine|targets)\//.test(request.url())) requests.push(request.url()); });
@@ -118,13 +122,15 @@ test('model downloads before Start; camera denial and retry reuse assets and int
   });
   await page.goto(base);
   await ready(page);
-  assert.equal(requests.length, 4);
+  assert.equal(requests.length, 0, 'opt-in startup does not fetch assets before Start');
   assert.equal(await page.locator('video').count(), 0);
   await page.getByRole('button', { name: '切换到中文' }).click();
   assert.equal(await page.locator('#start-button').innerText(), '开始体验');
   await page.getByRole('button', { name: 'Switch to English' }).click();
   await page.locator('#start-button').click();
-  await page.locator('#error-message').waitFor({ state: 'visible' });
+  await page.locator('#error-message').waitFor({ state: 'visible', timeout: 70000 });
+  assert.equal(requests.length, 4);
+  assert.equal(await page.locator('#error-hint').isVisible(), true);
   assert.equal(await page.locator('#start-button').innerText(), 'Retry');
   assert.equal(await page.locator('video').count(), 0);
   const listeners = await page.evaluate(() => window.pointerListeners);
@@ -132,7 +138,7 @@ test('model downloads before Start; camera denial and retry reuse assets and int
   await cameraReady(page);
   assert.equal(requests.length, 4);
   assert.equal(await page.evaluate(() => window.pointerListeners), listeners);
-  // Exercise both existing card orientations against the real Spine runtime.
+  // Exercise classic and v4 card orientations against the real Spine runtime.
   await page.evaluate(() => {
     const first = document.getElementById('whaley-target-0');
     first.emit('targetFound');
@@ -140,6 +146,16 @@ test('model downloads before Start; camera denial and retry reuse assets and int
     document.getElementById('whaley-target-1').emit('targetFound');
   });
   assert.equal(await page.evaluate(() => document.getElementById('whaley-target-1').object3D.children[0].scale.x), -0.0005);
+  await page.evaluate(() => {
+    document.getElementById('whaley-target-1').emit('targetLost');
+    document.getElementById('whaley-target-2').emit('targetFound');
+  });
+  assert.equal(await page.evaluate(() => document.getElementById('whaley-target-2').object3D.children[0].scale.x), 0.0005);
+  await page.evaluate(() => {
+    document.getElementById('whaley-target-2').emit('targetLost');
+    document.getElementById('whaley-target-3').emit('targetFound');
+  });
+  assert.equal(await page.evaluate(() => document.getElementById('whaley-target-3').object3D.children[0].scale.x), -0.0005);
 });
 
 test('a failed texture is retryable and completed sibling assets are reused', async t => {
@@ -159,6 +175,8 @@ test('a failed texture is retryable and completed sibling assets are reused', as
     return route.continue();
   });
   await page.goto(base);
+  await ready(page);
+  await page.locator('#start-button').click();
   await page.locator('#error-message').waitFor({ state: 'visible', timeout: 40000 });
   assert.equal(await page.locator('#start-button').innerText(), 'Retry');
   await page.locator('#start-button').click();
@@ -170,8 +188,11 @@ test('a failed Spine module leaves a translated, actionable shell', async t => {
   const page = await openPage(t);
   await page.route('**/spine-threejs.min.mjs', route => route.abort());
   await page.goto(base);
+  await ready(page);
+  await page.locator('#start-button').click();
   await page.locator('#error-message').waitFor({ state: 'visible', timeout: 40000 });
   assert.equal(await page.locator('#start-button').innerText(), 'Reload');
+  assert.equal(await page.locator('#start-button').getAttribute('data-state'), 'reload');
   await page.getByRole('button', { name: '切换到中文' }).click();
   assert.equal(await page.locator('#start-button').innerText(), '重新加载');
   assert.equal(await page.locator('a-scene').count(), 0);
@@ -185,6 +206,8 @@ test('a corrupt successful texture response is discarded on Retry', async t => {
     return requests === 1 ? route.fulfill({ status: 200, contentType: 'image/png', body: 'not an image' }) : route.continue();
   });
   await page.goto(base);
+  await ready(page);
+  await page.locator('#start-button').click();
   await page.locator('#error-message').waitFor({ state: 'visible', timeout: 40000 });
   assert.equal(await page.locator('#start-button').innerText(), 'Retry');
   await page.locator('#start-button').click();
@@ -195,9 +218,9 @@ test('a corrupt successful texture response is discarded on Retry', async t => {
 
 test('camera timeout offers Reload and stops a camera granted after timeout', async t => {
   const page = await openPage(t);
-  await page.route('**/assets/js/ar.mjs', async route => route.fulfill({
+  await page.route('**/assets/js/ar.js', async route => route.fulfill({
     contentType: 'text/javascript',
-    body: (await fs.readFile(path.join(root, 'assets/js/ar.mjs'), 'utf8')).replace('function start(timeout = 45000)', 'function start(timeout = 200)'),
+    body: (await fs.readFile(path.join(root, 'assets/js/ar.js'), 'utf8')).replace('function start(timeout = 45000)', 'function start(timeout = 200)'),
   }));
   await page.addInitScript(() => {
     if (window !== window.top) return;
@@ -212,7 +235,7 @@ test('camera timeout offers Reload and stops a camera granted after timeout', as
   await page.goto(base);
   await ready(page);
   await page.locator('#start-button').click();
-  await page.locator('#error-message').waitFor({ state: 'visible' });
+  await page.locator('#error-message').waitFor({ state: 'visible', timeout: 70000 });
   assert.equal(await page.locator('#start-button').innerText(), 'Reload');
   await page.evaluate(() => window.releaseCamera());
   await page.waitForFunction(() => window.lateStream.getVideoTracks().every(track => track.readyState === 'ended'));
@@ -224,6 +247,9 @@ test('rejected tracking initialization releases the camera and shows Reload', as
   const page = await openPage(t);
   await page.goto(base);
   await ready(page);
+  await page.locator('#start-button').click();
+  await cameraReady(page);
+  await page.locator('#exit-ar').click();
   await page.evaluate(() => {
     const system = document.querySelector('a-scene').systems['mindar-image-system'];
     // Fail the first operation inside MindAR's async initialization, after it
@@ -251,7 +277,7 @@ test('card guide, tracking hints, keyboard greeting, and exit/re-entry work toge
   });
   await page.goto(base);
   await ready(page);
-  assert.equal(assetRequests.length, 4, 'previews are not downloaded before the guide opens');
+  assert.equal(assetRequests.length, 0, 'nothing downloads before Start or guide open');
   await capture(page, 'mobile-ready');
   await page.locator('#card-guide summary').click();
   await page.waitForFunction(() => [...document.querySelectorAll('.card-previews img')].every(image => image.naturalWidth === 256));
