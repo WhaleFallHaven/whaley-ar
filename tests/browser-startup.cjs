@@ -44,9 +44,8 @@ async function openPage(t, options = {}) {
   // Optional local copies of the exact vendor versions keep repeat runs fast.
   if (process.env.WHALEY_DEPENDENCY_CACHE) {
     for (const [pattern, file] of [
-      ['https://aframe.io/releases/1.7.0/aframe.min.js', 'aframe.js'],
-      ['https://cdn.jsdelivr.net/gh/BillyPung/mind-ar-js@8d19153/mindar-image-aframe.prod.js', 'mindar.js'],
-      ['https://unpkg.com/@esotericsoftware/spine-threejs@4.2.95/dist/esm/spine-threejs.min.mjs', 'spine.mjs'],
+      ['https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js', 'mindar.js'],
+      ['https://cdn.jsdelivr.net/npm/@esotericsoftware/spine-threejs@4.2.95/dist/esm/spine-threejs.min.mjs', 'spine.mjs'],
     ]) {
       await page.route(pattern, route => route.fulfill({ path: path.join(process.env.WHALEY_DEPENDENCY_CACHE, file), contentType: 'text/javascript' }));
     }
@@ -80,26 +79,21 @@ test('shell works without AR or font CDNs, including in iOS WeChat', async t => 
   assert.equal(await page.locator('#start-button').innerText(), '开始体验');
   await page.locator('#copyright-tab').click();
   assert.equal(await page.locator('#copyright-tab').getAttribute('aria-expanded'), 'true');
-  assert.equal(await page.locator('a-scene').count(), 0);
+  assert.equal(await page.locator('#ar-stage canvas').count(), 0);
   assert.deepEqual(arRequests, []);
 });
 
-test('blocked AR script presents Retry and recovers without a duplicate scene', async t => {
+test('blocked AR dependency presents Reload and leaves shell usable', async t => {
   const page = await openPage(t);
-  let blocked = true;
-  await page.route('https://aframe.io/releases/1.7.0/aframe.min.js', route => blocked ? route.abort() : route.fallback());
+  await page.route('**/mind-ar@1.2.5/**', route => route.abort());
   await page.goto(base);
   await ready(page);
   await page.locator('#start-button').click();
   await page.locator('#error-message').waitFor({ state: 'visible', timeout: 40000 });
-  assert.equal(await page.locator('#start-button').innerText(), 'Retry');
-  assert.equal(await page.locator('#start-button').getAttribute('data-state'), 'retry');
+  assert.equal(await page.locator('#start-button').innerText(), 'Reload');
+  assert.equal(await page.locator('#start-button').getAttribute('data-state'), 'reload');
   assert.equal(await page.locator('.camera-note').isVisible(), false);
-  assert.equal(await page.locator('a-scene').count(), 0);
-  blocked = false;
-  await page.locator('#start-button').click();
-  await cameraReady(page);
-  assert.equal(await page.locator('a-scene').count(), 1);
+  assert.equal(await page.locator('#ar-stage canvas').count(), 0);
 });
 
 test('nothing downloads before Start; camera denial shows recovery hint and retry reuses assets', async t => {
@@ -117,7 +111,7 @@ test('nothing downloads before Start; camera denial shows recovery hint and retr
     const add = EventTarget.prototype.addEventListener;
     window.pointerListeners = 0;
     EventTarget.prototype.addEventListener = function (type, ...rest) {
-      if (this.localName === 'a-scene' && type === 'pointerup') window.pointerListeners++;
+      if (this.localName === 'canvas' && type === 'pointerup') window.pointerListeners++;
       return add.call(this, type, ...rest);
     };
   });
@@ -143,22 +137,24 @@ test('nothing downloads before Start; camera denial shows recovery hint and retr
   assert.equal(await page.evaluate(() => window.pointerListeners), listeners);
   // Exercise classic and v4 card orientations against the real Spine runtime.
   await page.evaluate(() => {
-    const first = document.getElementById('whaley-target-0');
-    first.emit('targetFound');
-    first.emit('targetLost');
-    document.getElementById('whaley-target-1').emit('targetFound');
+    const w = document.getElementById('ar-stage')._whaley;
+    w.setTargetVisible(0, true);
+    w.setTargetVisible(0, false);
+    w.setTargetVisible(1, true);
   });
-  assert.equal(await page.evaluate(() => document.getElementById('whaley-target-1').object3D.children[0].scale.x), -0.0005);
+  assert.equal(await page.evaluate(() => document.getElementById('ar-stage')._whaley.skeletonMesh.scale.x), -0.0005);
   await page.evaluate(() => {
-    document.getElementById('whaley-target-1').emit('targetLost');
-    document.getElementById('whaley-target-2').emit('targetFound');
+    const w = document.getElementById('ar-stage')._whaley;
+    w.setTargetVisible(1, false);
+    w.setTargetVisible(2, true);
   });
-  assert.equal(await page.evaluate(() => document.getElementById('whaley-target-2').object3D.children[0].scale.x), 0.0005);
+  assert.equal(await page.evaluate(() => document.getElementById('ar-stage')._whaley.skeletonMesh.scale.x), 0.0005);
   await page.evaluate(() => {
-    document.getElementById('whaley-target-2').emit('targetLost');
-    document.getElementById('whaley-target-3').emit('targetFound');
+    const w = document.getElementById('ar-stage')._whaley;
+    w.setTargetVisible(2, false);
+    w.setTargetVisible(3, true);
   });
-  assert.equal(await page.evaluate(() => document.getElementById('whaley-target-3').object3D.children[0].scale.x), -0.0005);
+  assert.equal(await page.evaluate(() => document.getElementById('ar-stage')._whaley.skeletonMesh.scale.x), -0.0005);
 });
 
 test('a failed texture is retryable and completed sibling assets are reused', async t => {
@@ -198,7 +194,7 @@ test('a failed Spine module leaves a translated, actionable shell', async t => {
   assert.equal(await page.locator('#start-button').getAttribute('data-state'), 'reload');
   await page.getByRole('button', { name: '切换到中文' }).click();
   assert.equal(await page.locator('#start-button').innerText(), '重新加载');
-  assert.equal(await page.locator('a-scene').count(), 0);
+  assert.equal(await page.locator('#ar-stage canvas').count(), 0);
 });
 
 test('a corrupt successful texture response is discarded on Retry', async t => {
@@ -216,7 +212,7 @@ test('a corrupt successful texture response is discarded on Retry', async t => {
   await page.locator('#start-button').click();
   await cameraReady(page);
   assert.equal(requests, 2);
-  assert.equal(await page.locator('a-scene').count(), 1);
+  assert.equal(await page.locator('#ar-stage canvas').count(), 1);
 });
 
 test('camera timeout offers Reload and stops a camera granted after timeout', async t => {
@@ -248,19 +244,14 @@ test('camera timeout offers Reload and stops a camera granted after timeout', as
 
 test('rejected tracking initialization releases the camera and shows Reload', async t => {
   const page = await openPage(t);
+  await page.route('**/assets/js/ar.js', async route => route.fulfill({
+    contentType: 'text/javascript',
+    body: (await fs.readFile(path.join(root, 'assets/js/ar.js'), 'utf8')).replace('await nextController.dummyRun(localVideo);', 'throw new Error("Simulated tracking failure");'),
+  }));
   await page.goto(base);
   await ready(page);
   await page.locator('#start-button').click();
-  await cameraReady(page);
-  await page.locator('#exit-ar').click();
-  await page.evaluate(() => {
-    const system = document.querySelector('a-scene').systems['mindar-image-system'];
-    // Fail the first operation inside MindAR's async initialization, after it
-    // creates a controller. The wrapper must observe the rejected promise.
-    system._resize = () => { throw new Error('Simulated tracking failure'); };
-  });
-  await page.locator('#start-button').click();
-  await page.locator('#error-message').waitFor({ state: 'visible' });
+  await page.locator('#error-message').waitFor({ state: 'visible', timeout: 70000 });
   assert.equal(await page.locator('#start-button').innerText(), 'Reload');
   assert.equal(await page.locator('video').count(), 0);
 });
@@ -299,7 +290,7 @@ test('card guide, tracking hints, keyboard greeting, and exit/re-entry work toge
   assert.equal(await page.locator('#ar-hint').isVisible(), false);
   await page.keyboard.press('Space');
   assert.equal(await page.locator('#ar-hint').isVisible(), true);
-  await page.evaluate(() => document.getElementById('whaley-target-0').emit('targetFound'));
+  await page.evaluate(() => document.getElementById('ar-stage')._whaley.setTargetVisible(0, true));
   await page.waitForFunction(() => !document.getElementById('greet-whaley').disabled);
   assert.equal(await page.locator('#ar-hint-title').innerText(), 'Tap Whaley to say hello');
   await page.evaluate(() => WhaleyI18n.setLang('zh'));
@@ -309,14 +300,13 @@ test('card guide, tracking hints, keyboard greeting, and exit/re-entry work toge
   await page.keyboard.press('Enter');
   assert.equal(await page.locator('#ar-hint-title').innerText(), 'Whaley says hello');
   const delta = await page.evaluate(() => {
-    const scene = document.querySelector('a-scene');
-    const mesh = document.getElementById('whaley-target-0').object3D.children[0];
-    const before = mesh.state.getCurrent(0).trackTime;
-    scene.components['whaley-animation'].tick(10000, 10000);
-    return mesh.state.getCurrent(0).trackTime - before;
+    const w = document.getElementById('ar-stage')._whaley;
+    const before = w.skeletonMesh.state.getCurrent(0).trackTime;
+    w.stepAnimation(10000);
+    return w.skeletonMesh.state.getCurrent(0).trackTime - before;
   });
   assert.ok(Math.abs(delta - 0.05) < 0.001, 'resume delta is capped at 50 ms');
-  await page.evaluate(() => document.getElementById('whaley-target-0').emit('targetLost'));
+  await page.evaluate(() => document.getElementById('ar-stage')._whaley.setTargetVisible(0, false));
   await page.waitForFunction(() => document.getElementById('ar-hud').dataset.tracking === 'lost');
   assert.equal(await page.locator('#greet-whaley').isDisabled(), true);
   await capture(page, 'ar-lost');
@@ -336,7 +326,7 @@ test('card guide, tracking hints, keyboard greeting, and exit/re-entry work toge
   await cameraReady(page);
   assert.equal(assetRequests.length, downloads);
   assert.equal(await page.evaluate(() => window.resizeListeners), listeners);
-  assert.equal(await page.locator('a-scene').count(), 1);
+  assert.equal(await page.locator('#ar-stage canvas').count(), 1);
 });
 
 test('collapsed drawer is inert and Escape restores focus to its toggle', async t => {

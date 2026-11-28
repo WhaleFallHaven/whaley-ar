@@ -1,0 +1,36 @@
+# Whaley AR — Caddyfile for VPS hosting (auto-HTTPS, HTTP/3, zstd + gzip including .mind)
+# Replace ar.example.com with your domain and /var/www/whaley-ar with your checkout path.
+
+ar.example.com {
+    root * /var/www/whaley-ar
+    file_server
+
+    # Caddy encodes zstd + gzip automatically; explicitly include .mind binary targets
+    encode {
+        zstd
+        gzip 6
+        match {
+            header Content-Type text/*
+            header Content-Type application/javascript*
+            header Content-Type application/json*
+            header Content-Type application/octet-stream*
+            header Content-Type application/x-mindar*
+            header Content-Type image/svg+xml*
+        }
+    }
+
+    @html {
+        path / /index.html
+    }
+    header @html Cache-Control "no-cache"
+
+    @assets {
+        path /assets/*
+    }
+    header @assets Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
+
+    @dotfiles {
+        path /.* /*/.*
+    }
+    respond @dotfiles 404
+}

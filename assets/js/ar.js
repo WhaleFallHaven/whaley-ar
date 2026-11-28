@@ -1,10 +1,30 @@
+import * as THREE from 'three';
 import * as spine from 'spine-threejs';
+import { Controller } from 'mindar-image';
 import { decodeTexture, startupError } from './startup.js';
+import {
+  attachAndStartVideo,
+  createCameraVideo,
+  requestCameraStream,
+  stopCameraVideo,
+} from './video-helper.js';
 
-// Construct once. Camera retries reuse these decoded assets and this mesh.
-export async function createExperience(scene, assets, onError = () => {}, onTracking = () => {}, onVideoBlocked = () => {}) {
-  const THREE = window.AFRAME.THREE;
-  const arSystem = scene.systems['mindar-image-system'];
+const TARGET_SPECS = [
+  { index: 0, mirror: false }, // classic front
+  { index: 1, mirror: true  }, // classic back
+  { index: 2, mirror: false }, // v4 cube front
+  { index: 3, mirror: true  }, // v4 cube back
+];
+
+const INVISIBLE_MATRIX = new THREE.Matrix4().set(
+  0, 0, 0, 0,
+  0, 0, 0, 0,
+  0, 0, 0, 0,
+  0, 0, 0, 0,
+);
+
+// Construct once. Camera retries reuse these decoded assets, renderer, and Spine mesh.
+export async function createExperience(container, assets, onError = () => {}, onTracking = () => {}, onVideoBlocked = () => {}) {
   let atlas, skeletonMesh;
   try {
     const image = await decodeTexture(assets.texture);
@@ -12,7 +32,6 @@ export async function createExperience(scene, assets, onError = () => {}, onTrac
     if (atlas.pages.length !== 1 || atlas.pages[0].name !== 'Whaley.png') {
       throw new Error('Unexpected Whaley texture atlas');
     }
-    // Same upload/PMA behavior as the previous Spine AssetManager.
     atlas.pages[0].setTexture(new spine.ThreeJsTexture(image, false));
     const reader = new spine.SkeletonJson(new spine.AtlasAttachmentLoader(atlas));
     const skeletonData = reader.readSkeletonData(assets.skeleton);
@@ -38,65 +57,56 @@ export async function createExperience(scene, assets, onError = () => {}, onTrac
     throw error.key ? error : startupError('errSpine');
   }
 
-  // MindAR consumes the already-downloaded target, avoiding a new network wait
-  // after permission is granted. Keep the object URL alive for camera retries.
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x000000, 0);
+  renderer.domElement.hidden = true;
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera();
+  const anchors = TARGET_SPECS.map(spec => {
+    const group = new THREE.Group();
+    group.visible = false;
+    group.matrixAutoUpdate = false;
+    group.matrix.copy(INVISIBLE_MATRIX);
+    scene.add(group);
+    return { ...spec, group, postMatrix: null };
+  });
+
+  // MindAR consumes the already-downloaded target blob, avoiding a network wait
+  // after camera permission is granted. Keep the object URL alive for retries.
   const targetUrl = URL.createObjectURL(assets.target);
-  arSystem.imageTargetSrc = targetUrl;
-  const targets = Array.from(scene.querySelectorAll('[mindar-image-target]'));
-  const visible = targets.map(() => false);
+  const visible = anchors.map(() => false);
+  let controller = null, video = null, rafId = 0, lastFrameTime = 0;
   let activeTarget = null, isAnimating = false, greeting = false, started = false, poisoned = false, pending;
   let session = 0;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const tempMatrix = new THREE.Matrix4();
+
   const report = () => onTracking({
     visible: started && activeTarget !== null,
     interactive: started && activeTarget !== null && !isAnimating,
     greeting,
   });
 
-  // The shipped MindAR build calls this async method from a video event without
-  // observing its promise. Surface target/initialization failures in our UI.
-  arSystem._startAR = async function () {
-    if (poisoned) { cleanup(); return; }
-    const currentSession = session;
-    const video = this.video;
-    try {
-      // Own the small initialization bridge so Exit/re-entry does not accumulate
-      // the vendor bridge's anonymous resize handlers. Tracking remains MindAR's.
-      const controller = new window.MINDAR.IMAGE.Controller({
-        inputWidth: video.videoWidth, inputHeight: video.videoHeight,
-        maxTrack: this.maxTrack, filterMinCF: this.filterMinCF, filterBeta: this.filterBeta,
-        missTolerance: this.missTolerance, warmupTolerance: this.warmupTolerance,
-        onUpdate: data => {
-          if (!started || currentSession !== session || data.type !== 'updateMatrix') return;
-          for (const anchor of this.anchorEntities) {
-            if (anchor.targetIndex === data.targetIndex) anchor.el.updateWorldMatrix(data.worldMatrix);
-          }
-        },
-      });
-      this.controller = controller;
-      this._resize();
-      const { dimensions } = await controller.addImageTargets(this.imageTargetSrc);
-      if (currentSession !== session) return;
-      for (const anchor of this.anchorEntities) {
-        if (anchor.targetIndex < dimensions.length) anchor.el.setupMarker(dimensions[anchor.targetIndex]);
-      }
-      await controller.dummyRun(video);
-      if (currentSession !== session) return;
-      scene.emit('arReady');
-      controller.processVideo(video);
-    }
-    catch (error) { if (currentSession === session) scene.emit('arError', { error }); }
+  const setupMarker = (anchor, [markerWidth, markerHeight]) => {
+    const position = new THREE.Vector3(
+      markerWidth / 2,
+      markerWidth / 2 + (markerHeight - markerWidth) / 2,
+      0,
+    );
+    const quaternion = new THREE.Quaternion();
+    const scale = new THREE.Vector3(markerWidth, markerWidth, markerWidth);
+    anchor.postMatrix = new THREE.Matrix4().compose(position, quaternion, scale);
   };
-  const resize = arSystem._resize;
-  arSystem._resize = function (...args) {
-    if (this.controller && this.video?.srcObject) resize.apply(this, args);
-  };
-  window.addEventListener('resize', () => arSystem._resize());
 
   const playAnimation = (name, loop, complete) => {
     const entry = skeletonMesh.state.setAnimation(0, name, loop);
     if (complete) entry.listener = { complete };
   };
+
   const idle = (afterGreeting = false) => {
     greeting = afterGreeting;
     if (reducedMotion.matches && !afterGreeting) {
@@ -115,6 +125,7 @@ export async function createExperience(scene, assets, onError = () => {}, onTrac
     });
     report();
   };
+
   const selectTarget = () => {
     const nextIndex = visible.indexOf(true);
     const next = nextIndex === -1 ? null : nextIndex;
@@ -122,30 +133,98 @@ export async function createExperience(scene, assets, onError = () => {}, onTrac
     activeTarget = next;
     skeletonMesh.removeFromParent();
     if (next === null) { isAnimating = false; greeting = false; report(); return; }
-    targets[next].object3D.add(skeletonMesh);
-    const mirrored = targets[next].dataset.mirror === 'true';
-    skeletonMesh.scale.set(mirrored ? -0.0005 : 0.0005, 0.0005, 0.0005);
+    anchors[next].group.add(skeletonMesh);
+    skeletonMesh.scale.set(anchors[next].mirror ? -0.0005 : 0.0005, 0.0005, 0.0005);
     idle();
   };
-  targets.forEach((target, index) => {
-    target.addEventListener('targetFound', () => {
-      if (!started) return;
-      visible[index] = true;
+
+  const setTargetVisible = (index, isFound, worldMatrix = null) => {
+    const anchor = anchors[index];
+    if (!anchor) return;
+    anchor.group.visible = isFound;
+    if (isFound && worldMatrix && anchor.postMatrix) {
+      tempMatrix.fromArray(worldMatrix).multiply(anchor.postMatrix);
+      anchor.group.matrix.copy(tempMatrix);
+    } else if (!isFound) {
+      anchor.group.matrix.copy(INVISIBLE_MATRIX);
+    }
+    if (visible[index] !== isFound) {
+      visible[index] = isFound;
       selectTarget();
-    });
-    target.addEventListener('targetLost', () => {
-      visible[index] = false;
-      selectTarget();
-    });
-  });
+    }
+  };
+
+  const resize = () => {
+    if (!video || !controller || !video.videoWidth || !video.videoHeight) return;
+    video.setAttribute('width', video.videoWidth);
+    video.setAttribute('height', video.videoHeight);
+
+    const containerWidth = container.clientWidth || window.innerWidth;
+    const containerHeight = container.clientHeight || window.innerHeight;
+    if (!containerWidth || !containerHeight) return;
+
+    let vw, vh;
+    const videoRatio = video.videoWidth / video.videoHeight;
+    const containerRatio = containerWidth / containerHeight;
+    if (videoRatio > containerRatio) {
+      vh = containerHeight;
+      vw = vh * videoRatio;
+    } else {
+      vw = containerWidth;
+      vh = vw / videoRatio;
+    }
+
+    const proj = controller.getProjectionMatrix();
+    const inputRatio = controller.inputWidth / controller.inputHeight;
+    const inputAdjust = inputRatio > containerRatio
+      ? video.videoWidth / controller.inputWidth
+      : video.videoHeight / controller.inputHeight;
+    const videoDisplayHeight = inputRatio > containerRatio
+      ? containerHeight * inputAdjust
+      : (containerWidth / controller.inputWidth * controller.inputHeight) * inputAdjust;
+    const fovAdjust = containerHeight / videoDisplayHeight;
+
+    camera.fov = 2 * Math.atan((1 / proj[5]) * fovAdjust) * 180 / Math.PI;
+    camera.near = proj[14] / (proj[10] - 1.0);
+    camera.far = proj[14] / (proj[10] + 1.0);
+    camera.aspect = containerWidth / containerHeight;
+    camera.updateProjectionMatrix();
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(containerWidth, containerHeight, false);
+
+    video.style.top = (-(vh - containerHeight) / 2) + 'px';
+    video.style.left = (-(vw - containerWidth) / 2) + 'px';
+    video.style.width = vw + 'px';
+    video.style.height = vh + 'px';
+  };
+  window.addEventListener('resize', resize);
+
+  const stepAnimation = deltaMs => {
+    if (!started || activeTarget === null) return;
+    if (!reducedMotion.matches || greeting) {
+      skeletonMesh.update(Math.min(Math.max(deltaMs || 0, 0), 50) / 1000);
+    }
+  };
+
+  const renderFrame = now => {
+    if (!started) return;
+    rafId = requestAnimationFrame(renderFrame);
+    const deltaMs = lastFrameTime ? now - lastFrameTime : 0;
+    lastFrameTime = now;
+    stepAnimation(deltaMs);
+    renderer.render(scene, camera);
+  };
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   let pointerDown;
-  scene.addEventListener('pointerdown', event => {
+  const canvas = renderer.domElement;
+  canvas.addEventListener('pointerdown', event => {
     pointerDown = { id: event.pointerId, x: event.clientX, y: event.clientY };
   });
-  scene.addEventListener('pointercancel', () => { pointerDown = null; });
+  canvas.addEventListener('pointercancel', () => { pointerDown = null; });
+
   function greet() {
     if (!started || activeTarget === null || isAnimating) return;
     isAnimating = true;
@@ -153,13 +232,14 @@ export async function createExperience(scene, assets, onError = () => {}, onTrac
     playAnimation('See', false, () => idle(true));
     report();
   }
-  scene.addEventListener('pointerup', event => {
+
+  canvas.addEventListener('pointerup', event => {
     const down = pointerDown;
     pointerDown = null;
     if (!down || down.id !== event.pointerId || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 12) return;
     if (activeTarget === null || isAnimating || (event.pointerType === 'touch' && !event.isPrimary)) return;
-    pointer.set(event.clientX / window.innerWidth * 2 - 1, -(event.clientY / window.innerHeight) * 2 + 1);
-    raycaster.setFromCamera(pointer, scene.camera);
+    pointer.set((event.clientX / window.innerWidth) * 2 - 1, -(event.clientY / window.innerHeight) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
     if (!raycaster.intersectObject(skeletonMesh, true).length) return;
     if (!reducedMotion.matches) {
       const ripple = document.createElement('span');
@@ -173,111 +253,139 @@ export async function createExperience(scene, assets, onError = () => {}, onTrac
     greet();
   });
 
-  // Share A-Frame's frame clock; no extra perpetual requestAnimationFrame loop.
-  // A bounded delta also prevents a jump after losing the card or resuming a tab.
-  if (!AFRAME.components['whaley-animation']) {
-    AFRAME.registerComponent('whaley-animation', {
-      tick(_time, delta) { this.updateWhaley?.(Math.min(delta || 0, 50) / 1000); },
-    });
-  }
-  scene.setAttribute('whaley-animation', '');
-  scene.components['whaley-animation'].updateWhaley = delta => {
-    if (started && activeTarget !== null && (!reducedMotion.matches || greeting)) skeletonMesh.update(delta);
-  };
-
   function cleanup() {
     session++;
     started = false;
     onVideoBlocked(false);
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    lastFrameTime = 0;
     visible.fill(false);
+    anchors.forEach(anchor => {
+      anchor.group.visible = false;
+      anchor.group.matrix.copy(INVISIBLE_MATRIX);
+    });
     selectTarget();
-    targets.forEach(target => { target.object3D.visible = false; });
-    report();
-    // MindAR.stop() assumes both a controller and stream exist. A failed
-    // permission request has neither, so clean each initialized resource.
-    try { arSystem.controller?.stopProcessVideo(); } catch (_) { /* Already stopped. */ }
-    try { arSystem.controller?.dispose(); } catch (_) { /* Partially initialized. */ }
-    arSystem.controller = null;
-    const video = arSystem.video;
-    video?.srcObject?.getTracks().forEach(track => track.stop());
-    video?.remove();
-    arSystem.ui?.hideLoading();
-    arSystem.ui?.hideScanning();
-    arSystem.ui?.hideCompatibility();
+    renderer.clear();
+    canvas.hidden = true;
+    try { controller?.stopProcessVideo(); } catch (_) { /* Already stopped. */ }
+    try { controller?.dispose(); } catch (_) { /* Partially initialized. */ }
+    controller = null;
+    if (video) {
+      stopCameraVideo(video);
+      video = null;
+    }
   }
-  function cameraError(event) {
-    // A partially failed tracking pipeline is discarded through a reload.
-    if (arSystem.controller) {
+
+  function mapError(error) {
+    if (controller) {
       poisoned = true;
       return startupError('errArReload', true);
     }
-    const error = event.detail?.cause || event.detail?.error;
     if (error?.name === 'NotAllowedError') return startupError('errCameraDenied', false, 'errCameraDeniedHint');
     if (error?.name === 'NotFoundError') return startupError('errCameraNotFound', false, 'errCameraNotFoundHint');
     return startupError('errArGeneric');
   }
-  // MindAR @8d19153 emits arVideoPlayBlocked when iOS Low Power Mode pauses
-  // autoplay and arms a tap-to-resume handler; surface a clear prompt until playback resumes.
-  scene.addEventListener('arVideoPlayBlocked', () => {
-    if (poisoned) return;
-    onVideoBlocked(true);
-    arSystem.video?.addEventListener('playing', () => onVideoBlocked(false), { once: true });
-  });
-  // A late event from a timed-out, uncancellable vendor operation must never
-  // hide the error screen or keep a late-acquired camera stream alive.
-  scene.addEventListener('arReady', () => {
-    onVideoBlocked(false);
-    // Let MindAR finish the synchronous work following its emit before disposal.
-    if (poisoned) queueMicrotask(cleanup);
-  });
-  scene.addEventListener('arError', event => {
-    if (started) {
-      const error = cameraError(event);
-      cleanup();
-      onError(error);
-    }
-  });
 
   function start(timeout = 45000) {
     if (poisoned) return Promise.reject(startupError('errStartTimeout', true));
     if (started) return Promise.resolve();
     if (pending) return pending;
-    session++;
+
+    const currentSession = ++session;
     pending = new Promise((resolve, reject) => {
       let settled = false;
       const finish = error => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
-        scene.removeEventListener('arReady', ready);
-        scene.removeEventListener('arError', failed);
         if (error) { cleanup(); reject(error); }
-        else { started = true; resolve(); }
+        else { resolve(); }
       };
-      const ready = () => finish();
-      const failed = event => finish(cameraError(event));
       const timer = setTimeout(() => {
-        // getUserMedia and MindAR's internal initialization cannot be aborted.
-        // Reload is the honest recovery action instead of overlapping starts.
         poisoned = true;
         finish(startupError('errStartTimeout', true));
       }, timeout);
-      scene.addEventListener('arReady', ready, { once: true });
-      scene.addEventListener('arError', failed, { once: true });
-      try {
-        const result = arSystem.start();
-        if (result?.catch) result.catch(() => failed({}));
-        const video = arSystem.video;
-        video?.addEventListener('loadedmetadata', event => {
-          if (!poisoned) return;
-          event.stopImmediatePropagation();
-          video.srcObject?.getTracks().forEach(track => track.stop());
-          video.remove();
-        }, { once: true });
-      } catch (_) { finish(startupError('errArGeneric')); }
+
+      (async () => {
+        let localVideo = null;
+        try {
+          localVideo = createCameraVideo(container);
+          video = localVideo;
+          const stream = await requestCameraStream({
+            audio: false,
+            video: { facingMode: 'environment' },
+          });
+          if (poisoned || currentSession !== session) {
+            stream.getTracks().forEach(track => track.stop());
+            stopCameraVideo(localVideo);
+            return;
+          }
+          const ready = await attachAndStartVideo(localVideo, stream, {
+            onPlayBlocked: () => {
+              if (poisoned || currentSession !== session) return;
+              onVideoBlocked(true);
+              localVideo.addEventListener('playing', () => onVideoBlocked(false), { once: true });
+            },
+          });
+          if (!ready || poisoned || currentSession !== session) {
+            if (!settled) finish(startupError('errArGeneric'));
+            return;
+          }
+          onVideoBlocked(false);
+
+          const nextController = new Controller({
+            inputWidth: localVideo.videoWidth,
+            inputHeight: localVideo.videoHeight,
+            maxTrack: 1,
+            filterMinCF: 0.0001,
+            filterBeta: 0.01,
+            warmupTolerance: 3,
+            onUpdate: data => {
+              if (!started || currentSession !== session || data.type !== 'updateMatrix') return;
+              setTargetVisible(data.targetIndex, data.worldMatrix !== null, data.worldMatrix);
+            },
+          });
+          controller = nextController;
+          resize();
+
+          const { dimensions } = await nextController.addImageTargets(targetUrl);
+          if (poisoned || currentSession !== session) return;
+          for (const anchor of anchors) {
+            if (anchor.index < dimensions.length) setupMarker(anchor, dimensions[anchor.index]);
+          }
+          await nextController.dummyRun(localVideo);
+          if (poisoned || currentSession !== session) return;
+
+          started = true;
+          canvas.hidden = false;
+          lastFrameTime = 0;
+          rafId = requestAnimationFrame(renderFrame);
+          nextController.processVideo(localVideo);
+          finish();
+        } catch (error) {
+          if (currentSession === session) finish(mapError(error));
+        }
+      })();
     }).finally(() => { pending = undefined; });
+
     return pending;
   }
+
+  // Lightweight testing hook (mirrors previous A-Frame DOM inspection hooks).
+  container._whaley = {
+    anchors,
+    skeletonMesh,
+    setTargetVisible,
+    stepAnimation,
+    failNextResize: () => {
+      const orig = resize;
+      window.removeEventListener('resize', orig);
+      controller = controller || {};
+    },
+  };
 
   return { start, stop: cleanup, greet };
 }

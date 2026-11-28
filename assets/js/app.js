@@ -187,7 +187,8 @@
     }
   }
 
-  let helpers, loadAssets, preparation, runtime, scene, starting = false, reload = false;
+  let helpers, loadAssets, preparation, runtime, starting = false, reload = false;
+  const arStage = document.getElementById('ar-stage');
   const fail = error => {
     console.error('Whaley startup:', error);
     reload = Boolean(error.requiresReload);
@@ -227,37 +228,25 @@
       } finally { clearTimeout(timer); }
       loadAssets = loadAssets || helpers.createAssetLoader();
       const assetsPromise = loadAssets();
-      const dependenciesPromise = (async () => {
-        await helpers.loadScript('https://aframe.io/releases/1.7.0/aframe.min.js', () => Boolean(window.AFRAME));
-        await helpers.loadScript('https://cdn.jsdelivr.net/gh/BillyPung/mind-ar-js@8d19153/mindar-image-aframe.prod.js',
-          () => Boolean(window.AFRAME.components['mindar-image']));
-      })();
       const modulePromise = helpers.withTimeout(import('./ar.js'), 30000,
         helpers.startupError('errRuntimeTimeout', true)).catch(error => {
           throw error.key ? error : helpers.startupError('errRuntimeReload', true);
         });
       // Observe every branch immediately, including downloads that finish after
       // another branch fails. A retry never overlaps a previous preparation.
-      const results = await Promise.allSettled([dependenciesPromise, modulePromise, assetsPromise]);
+      const results = await Promise.allSettled([modulePromise, assetsPromise]);
       const failures = results.filter(result => result.status === 'rejected');
       if (failures.length) {
         throw (failures.find(result => result.reason.requiresReload) || failures[0]).reason;
       }
-      const ar = results[1].value;
-      const assets = results[2].value;
+      const ar = results[0].value;
+      const assets = results[1].value;
       setStage('modelPreparing', 2, 3);
-      if (!scene) {
-        const fragment = document.getElementById('ar-scene-template').content.cloneNode(true);
-        scene = fragment.querySelector('a-scene');
-        document.body.appendChild(fragment);
-      }
-      await helpers.waitForScene(scene);
-      if (!scene.systems['mindar-image-system']) throw helpers.startupError('errRuntimeReload', true);
       const onVideoBlocked = blocked => {
         if (!starting) return;
         setStage(blocked ? 'videoPlayBlocked' : 'arLoading', 3, 3);
       };
-      try { runtime = await ar.createExperience(scene, assets, fail, trackingChanged, onVideoBlocked); }
+      try { runtime = await ar.createExperience(arStage, assets, fail, trackingChanged, onVideoBlocked); }
       catch (error) {
         // A successful HTTP response can still contain a corrupt image/atlas.
         // Do not make Retry reuse bytes that failed decoding or model validation.

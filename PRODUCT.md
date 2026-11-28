@@ -22,18 +22,17 @@ The card is a physical keepsake from Whalefall Haven events, and Whaley lives on
 
 - Opened from a link on a phone's mobile browser, usually in a busy convention or event setting. The camera starts only after the user taps Start.
 - Both sides of the recognition card are tracked. In-page previews of the card help users find what to scan.
-- Works across mobile browsers including iOS Safari and iOS WeChat's in-app browser (via the patched BillyPung MindAR fork).
+- Works across mobile browsers including iOS Safari and iOS WeChat's in-app browser (via `assets/js/video-helper.js`, adapted from the verified BillyPung MindAR iOS/WeChat playback fixes).
 - The interaction loop: scan, then the found / ready hints, then tap Whaley or "Say hello", then the greeting animation, then idle.
 
 ## Capabilities and Constraints
 
 - A static site with no build step. `index.html` plus `assets/` (JS modules, CSS, Spine assets, MindAR targets). It runs on any static HTTPS host or localhost, since the camera needs a secure context.
-- The runtime loads from CDNs:
-  - A-Frame 1.7.0
-  - MindAR image tracking, from the BillyPung fork (`@8d19153`, with iOS Safari / WeChat playback fixes)
+- The runtime loads from a single CDN (`cdn.jsdelivr.net`, no A-Frame and no duplicate Three.js):
   - three 0.181.0
+  - mind-ar 1.2.5 (`mindar-image.prod.js` pure `Controller`)
   - spine-threejs 4.2.95
-- The AR target is `assets/targets/whaley-target-bothsides.mind`, holding 4 compiled targets: classic card front/back (indices 0 and 1) and v4 cube card front/back (indices 2 and 3). Back-side targets (`data-mirror="true"`) mirror the Spine character.
+- The AR target is `assets/targets/whaley-target-bothsides.mind`, holding 4 compiled targets: classic card front/back (indices 0 and 1) and v4 cube card front/back (indices 2 and 3). Back-side targets mirror the Spine character.
 - Whaley's Spine animations: `See` (greeting), `idle_adv`, `Idle_tired`.
 - Error states are localized and recoverable: camera denied, camera not found, timeouts. The camera stops when the page is hidden.
 - License: AGPL-3.0.
