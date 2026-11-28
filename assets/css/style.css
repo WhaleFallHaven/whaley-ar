@@ -532,8 +532,11 @@ hgroup { margin: 0; }
 
 .steam-wrap {
   margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
-.steam-card {
+.store-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -548,28 +551,28 @@ hgroup { margin: 0; }
   min-height: 54px;
   transition: background 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
 }
-.steam-card:hover {
+.store-card:hover {
   background: var(--color-trench);
   border-color: rgba(154, 216, 240, 0.36);
 }
-.steam-card-copy {
+.store-card-copy {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
-.steam-card-title {
+.store-card-title {
   font-size: 0.9375rem;
   font-weight: 400;
   color: var(--color-sky-bright);
   line-height: 1.4;
 }
-.steam-card-desc {
+.store-card-desc {
   font-size: 0.8125rem;
   color: var(--color-text-secondary);
   line-height: 1.45;
 }
-.steam-card-arrow {
+.store-card-arrow {
   flex-shrink: 0;
   color: var(--color-sky);
 }

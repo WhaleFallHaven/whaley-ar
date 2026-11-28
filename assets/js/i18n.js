@@ -50,7 +50,7 @@
       whaleyPoke:            '戳戳鲸鲸',
       titleMain:             '鲸落港',
       titleSub:              'WHALEFALL HAVEN',
-      instruction:           '拿起你的鲸鲸卡片，唤醒镜头里的鲸鲸',
+      instruction:           '用镜头对准你的鲸鲸卡片',
       cameraHint:            '点击开始才会开启摄像头，画面仅本地识别、不上传。',
       cardGuide:             '看看支持哪些卡片',
       cardV4:                '新版方块鲸鲸卡片',
@@ -103,6 +103,8 @@
       copyrightLine2:        '© 鲸鲸工作室 Whaley Studio · 美术 Tworain · 程序 Billiton',
       steamTitle:            '在 Steam 查看《鲸落港》',
       steamDesc:             '了解游戏详情或加入愿望单',
+      heyboxTitle:           '在小黑盒查看《鲸落港》',
+      heyboxDesc:            '查看游戏介绍、动态与社区讨论',
     },
     en: {
       pageTitle:             'Whalefall Haven · Whaley AR',
@@ -110,7 +112,7 @@
       whaleyPoke:            'Say hi to Whaley',
       titleMain:             'Whalefall Haven',
       titleSub:              '鲸落港',
-      instruction:           'Hold up your card to wake Whaley in AR',
+      instruction:           'Point your camera at your Whaley card',
       cameraHint:            'Camera opens only after you tap Start — nothing is recorded or uploaded.',
       cardGuide:             'Which cards work?',
       cardV4:                'New Whaley cube card',
@@ -163,6 +165,8 @@
       copyrightLine2:        '© Whaley Studio · Art: Tworain · Dev: Billiton',
       steamTitle:            'Whalefall Haven on Steam',
       steamDesc:             'View game details or add to your wishlist',
+      heyboxTitle:           'Whalefall Haven on Heybox (小黑盒)',
+      heyboxDesc:            'Game updates and community posts',
     },
   };
 
