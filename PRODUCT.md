@@ -50,10 +50,10 @@ The card is a physical keepsake from Whalefall Haven events, and Whaley lives on
 
 ## Evidence on Hand
 
-- Character assets: `assets/spine/Whaley.json`, `Whaley.atlas.txt`, `Whaley.png`, and `assets/img/whaley-splash.png` (10.9 KB splash portrait cropped from v4 art).
+- Character assets: `assets/spine/Whaley.json`, `Whaley.atlas.txt`, `Whaley.png`, `assets/img/whaley-splash.png` (10.9 KB splash portrait cropped from v4 art), and `assets/img/favicon.png` (64×64 browser icon).
 - Card previews: `assets/targets/card-preview-0.png`, `card-preview-1.png` (classic), `card-preview-2.png`, `card-preview-3.png` (v4).
 - All UI copy in zh and en: `assets/js/i18n.js`.
-- Absent, and not to be fabricated: logo files, favicon, audio, testimonials, player counts, press, release dates, and event names or dates.
+- Absent, and not to be fabricated: standalone wordmark/logo files, audio, testimonials, player counts, press, release dates, and event names or dates.
 
 ## Product Principles
 

@@ -161,6 +161,15 @@ export async function createExperience(scene, assets, onError = () => {}, onTrac
     pointer.set(event.clientX / window.innerWidth * 2 - 1, -(event.clientY / window.innerHeight) * 2 + 1);
     raycaster.setFromCamera(pointer, scene.camera);
     if (!raycaster.intersectObject(skeletonMesh, true).length) return;
+    if (!reducedMotion.matches) {
+      const ripple = document.createElement('span');
+      ripple.className = 'ar-tap-ripple';
+      ripple.setAttribute('aria-hidden', 'true');
+      ripple.style.left = event.clientX + 'px';
+      ripple.style.top = event.clientY + 'px';
+      document.body.appendChild(ripple);
+      ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+    }
     greet();
   });
 

@@ -1,6 +1,6 @@
 /* ============================================================
    Whaley AR — 鲸落港 Whalefall Haven
-   Deep-sea bioluminescent splash. Dark mode only.
+   Quiet moonlit deep-sea harbor splash. Dark mode only.
    The :root custom properties below are the single source of
    truth for colour and type — reference the tokens, not raw hex.
    ============================================================ */
@@ -13,9 +13,6 @@
   --color-trench:     #0e3a52;
 
   /* Brand & mascot accents (harmonized with Whaley's pastel sky-blue art) */
-  --color-glow:       #00c9c0;
-  --color-glow-soft:  #7ef7f0;
-  --color-glow-dim:   rgba(0, 201, 192, 0.13);
   --color-whale:      #6cc4e0;
   --color-sky:        #9ad8f0;
   --color-sky-bright: #bfe9fa;
@@ -70,7 +67,7 @@ html, body {
 
 /* Global keyboard focus ring — WCAG 2.4.7 */
 :focus-visible {
-  outline: 2px solid var(--color-glow);
+  outline: 2px solid var(--color-sky-bright);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -82,15 +79,15 @@ html, body {
 #ui-overlay {
   position: fixed;
   inset: 0;
-  bottom: var(--drawer-height, 44px);
   z-index: 1000;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: calc(72px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) 28px max(20px, env(safe-area-inset-left, 0px));
+  padding: calc(72px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) calc(28px + var(--drawer-height, 44px)) max(20px, env(safe-area-inset-left, 0px));
   overflow-y: auto;
   overflow-x: hidden;
-  scroll-padding-block: 16px;
+  scroll-padding-top: 16px;
+  scroll-padding-bottom: calc(16px + var(--drawer-height, 44px));
   overscroll-behavior: contain;
   scrollbar-color: var(--color-whale) var(--color-abyss);
   background: var(--color-abyss);
@@ -180,7 +177,7 @@ html, body {
 }
 .lang-btn:hover { color: var(--color-text-primary); background: rgba(255, 255, 255, 0.05); }
 .lang-btn.active { color: var(--color-sky-bright); background: rgba(154, 216, 240, 0.14); }
-.lang-sep { display: block; width: 1px; height: 10px; background: var(--color-border-dim); }
+.lang-sep { display: block; width: 1px; height: 12px; background: rgba(154, 216, 240, 0.28); }
 
 /* ============================================================
    SPLASH CONTENT — Whaley-centered keepsake harbor
@@ -597,9 +594,9 @@ hgroup { margin: 0; }
   font-size: 0.875rem;
   text-underline-offset: 4px;
 }
-.card-guide summary:hover { text-decoration: underline; }
+.card-guide summary:hover { text-decoration: underline; color: var(--color-sky-bright); }
 .card-previews { display: grid; grid-template-columns: repeat(2, minmax(0, min(40vw, 104px))); justify-content: center; align-items: center; gap: 12px 14px; margin-top: 12px; }
-.card-previews img { width: 100%; height: auto; object-fit: contain; border-radius: 6px; }
+.card-previews img { width: 100%; height: auto; object-fit: contain; border-radius: 8px; border: 1px solid rgba(154, 216, 240, 0.2); background: #05080f; }
 .card-guide p { margin-top: 10px; }
 
 /* AR guidance sits outside the scene, leaving the character free to be tapped. */
@@ -684,6 +681,8 @@ hgroup { margin: 0; }
   height: auto;
   object-fit: contain;
   border-radius: 6px;
+  border: 1px solid rgba(154, 216, 240, 0.2);
+  background: #05080f;
 }
 .ar-guidance {
   width: min(100%, 28rem);
@@ -717,6 +716,22 @@ hgroup { margin: 0; }
   visibility: hidden;
 }
 #ar-hud:is([data-tracking="searching"], [data-tracking="lost"]):not(.hints-hidden) .scan-reticle { visibility: visible; }
+.ar-tap-ripple {
+  position: fixed;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  border: 2px solid var(--color-sky-bright);
+  pointer-events: none;
+  z-index: 1060;
+  animation: ar-ripple 0.48s var(--ease-out) forwards;
+}
+@keyframes ar-ripple {
+  0%   { opacity: 0.85; transform: scale(0.45); }
+  100% { opacity: 0;    transform: scale(1.65); }
+}
+
 @media (max-height: 500px) and (orientation: landscape) {
   #ar-hud { align-items: flex-end; }
   .ar-guidance { width: min(52%, 28rem); padding: 12px 16px; }
@@ -744,7 +759,7 @@ hgroup { margin: 0; }
 @media (max-height: 620px) {
   #ui-overlay {
     padding-top: calc(56px + env(safe-area-inset-top, 0px));
-    padding-bottom: 18px;
+    padding-bottom: calc(18px + var(--drawer-height, 44px));
   }
   .start-container { padding-block: 6px 10px; }
   .whaley-stage { margin-bottom: 6px; padding: 8px; }
@@ -755,6 +770,7 @@ hgroup { margin: 0; }
 
 /* Unfolded foldable inner screens (600px–900px square-ish) & desktop */
 @media (min-width: 600px) {
+  #ui-overlay { scrollbar-gutter: stable both-edges; }
   .start-container { width: min(100%, 440px); }
   .card-previews {
     grid-template-columns: repeat(4, minmax(0, 94px));
