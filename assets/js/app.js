@@ -54,27 +54,30 @@
   };
 
   const drawer = document.getElementById('copyright-drawer');
+  const drawerBackdrop = document.getElementById('drawer-backdrop');
   const tab = document.getElementById('copyright-tab');
   const drawerContent = document.getElementById('copyright-content');
   function toggleDrawer(open) {
     if (!open && drawerContent.contains(document.activeElement)) tab.focus();
     drawer.classList.toggle('expanded', open);
+    drawerBackdrop.hidden = !open;
     tab.setAttribute('aria-expanded', String(open));
     drawerContent.inert = !open;
     drawerContent.setAttribute('aria-hidden', String(!open));
-    const frame = drawerContent.querySelector('iframe');
-    if (open && !frame.getAttribute('src')) frame.src = frame.dataset.src;
   }
   tab.addEventListener('click', () => toggleDrawer(!drawer.classList.contains('expanded')));
+  drawerBackdrop.addEventListener('click', () => toggleDrawer(false));
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && drawer.classList.contains('expanded')) {
       toggleDrawer(false);
       tab.focus();
     }
   });
+  // Measure only the collapsed tab so expanding the bottom sheet overlays the
+  // splash cleanly instead of shrinking or clipping <main>.
   new ResizeObserver(() => {
-    document.documentElement.style.setProperty('--drawer-height', drawer.offsetHeight + 'px');
-  }).observe(drawer);
+    document.documentElement.style.setProperty('--drawer-height', tab.offsetHeight + 'px');
+  }).observe(tab);
   if (mascot) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     mascot.addEventListener('click', () => {

@@ -185,32 +185,46 @@
   </div>
 </section>
 
-<!-- Copyright Drawer -->
+<!-- Bottom-sheet backdrop (dismisses drawer on tap) -->
+<div id="drawer-backdrop" hidden></div>
+
+<!-- About / Copyright Bottom Sheet -->
 <div id="copyright-drawer">
 
   <!--
-    Changed from <div> to <button>:
-    - Keyboard focusable by default
-    - Enter/Space activates click handler without extra JS
+    Keyboard focusable <button>:
+    - Enter/Space toggles the bottom sheet
     - aria-expanded reflects open/closed state for AT
     - aria-controls links it to the content it toggles
   -->
   <button id="copyright-tab"
+          type="button"
           aria-expanded="false"
-          aria-controls="copyright-content"
-          data-i18n="copyright"></button>
+          aria-controls="copyright-content">
+    <span data-i18n="copyright"></span>
+    <svg class="drawer-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+      <path d="M4 10L8 6L12 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  </button>
 
   <div id="copyright-content" inert aria-hidden="true">
     <!-- Collapsed drawer content is inert and hidden from assistive technology. -->
     <div class="copyright-inner">
-      <p data-i18n="copyrightLine1"></p>
-      <p data-i18n="copyrightLine2"></p>
+      <p class="copyright-game" data-i18n="copyrightLine1"></p>
+      <p class="copyright-credits" data-i18n="copyrightLine2"></p>
       <div class="steam-wrap">
-        <iframe data-src="https://store.steampowered.com/widget/3061230/"
-                frameborder="0"
-                class="steam-widget"
-                title="Whalefall Haven on Steam"
-                loading="lazy"></iframe>
+        <a class="steam-card"
+           href="https://store.steampowered.com/app/3061230/"
+           target="_blank"
+           rel="noopener noreferrer">
+          <span class="steam-card-copy">
+            <span class="steam-card-title" data-i18n="steamTitle"></span>
+            <span class="steam-card-desc" data-i18n="steamDesc"></span>
+          </span>
+          <svg class="steam-card-arrow" viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
+            <path d="M5 11L11 5M6.5 5H11V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
       </div>
     </div>
   </div>

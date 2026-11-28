@@ -342,24 +342,28 @@ test('collapsed drawer is inert and Escape restores focus to its toggle', async 
   await page.goto(base);
   await ready(page);
   assert.equal(await page.locator('#copyright-content').evaluate(element => element.inert), true);
-  assert.equal(await page.locator('iframe').getAttribute('src'), null);
+  assert.match(await page.locator('a.steam-card').getAttribute('href'), /store\.steampowered\.com\/app\/3061230/);
   await page.locator('#copyright-tab').click();
   assert.equal(await page.locator('#copyright-content').evaluate(element => element.inert), false);
+  assert.equal(await page.locator('#drawer-backdrop').isVisible(), true);
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#copyright-content').evaluate(element => element.inert), true);
+  assert.equal(await page.locator('#drawer-backdrop').isVisible(), false);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'copyright-tab');
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest('#copyright-content'))), false);
 });
 
-test('splash controls remain reachable on short screens and with enlarged text', async t => {
+test('splash controls remain reachable on foldables, short screens, and enlarged text', async t => {
   const page = await openPage(t);
   await page.goto(base);
   await ready(page);
   const problems = [];
   for (const [name, width, height, fontSize] of [
     ['desktop-ready', 1440, 900, '16px'],
-    ['landscape-ready', 844, 390, '16px'],
+    ['fold-cover-ready', 280, 653, '16px'],
+    ['fold-inner-ready', 717, 840, '16px'],
+    ['flip-short-ready', 360, 480, '16px'],
     ['large-text-ready', 320, 568, '32px'],
   ]) {
     await page.setViewportSize({ width, height });

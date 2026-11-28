@@ -97,9 +97,11 @@
       errCameraNotFoundHint: '请确认设备带有摄像头，且未被其他应用占用。',
       errSpine:              '鲸鲸动画未能准备就绪，请点重试。',
       errArGeneric:          '未能开启摄像头，请检查摄像头权限后点重试。',
-      copyright:             '© 鲸鲸工作室 Whaley Studio',
-      copyrightLine1:        '鲸落港 Whalefall Haven',
-      copyrightLine2:        '鲸鲸工作室 Whaley Studio',
+      copyright:             '© 鲸鲸工作室 · 关于《鲸落港》',
+      copyrightLine1:        '鲸落港 · Whalefall Haven',
+      copyrightLine2:        '© 鲸鲸工作室 Whaley Studio · 美术 Tworain · 程序 Billiton',
+      steamTitle:            '在 Steam 查看《鲸落港》',
+      steamDesc:             '了解游戏详情或加入愿望单',
     },
     en: {
       pageTitle:             'Whalefall Haven · Whaley AR',
@@ -154,9 +156,11 @@
       errCameraNotFoundHint: 'Make sure your device has a working camera and no other app is using it.',
       errSpine:              'Whaley could not wake up right now. Tap Retry.',
       errArGeneric:          'Could not start the camera. Check camera permissions and tap Retry.',
-      copyright:             '© Whaley Studio',
+      copyright:             '© Whaley Studio · About Whalefall Haven',
       copyrightLine1:        'Whalefall Haven · 鲸落港',
-      copyrightLine2:        'Whaley Studio · 鲸鲸工作室',
+      copyrightLine2:        '© Whaley Studio · Art: Tworain · Dev: Billiton',
+      steamTitle:            'Whalefall Haven on Steam',
+      steamDesc:             'View game details or add to your wishlist',
     },
   };
 
