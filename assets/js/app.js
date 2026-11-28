@@ -5,6 +5,7 @@
   WhaleyI18n.injectSwitcher();
   const t = key => WhaleyI18n.t(key);
   const overlay = document.getElementById('ui-overlay');
+  const mascot = document.getElementById('whaley-mascot');
   const normalInterface = document.getElementById('normal-interface');
   const button = document.getElementById('start-button');
   const loading = document.getElementById('loading-indicator');
@@ -74,6 +75,23 @@
   new ResizeObserver(() => {
     document.documentElement.style.setProperty('--drawer-height', drawer.offsetHeight + 'px');
   }).observe(drawer);
+  if (mascot) {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    mascot.addEventListener('click', () => {
+      overlay.classList.remove('is-resting');
+      if (reducedMotion.matches) return;
+      mascot.classList.remove('is-waving');
+      void mascot.offsetWidth;
+      mascot.classList.add('is-waving');
+      const spark = document.createElement('span');
+      spark.className = 'whaley-spark';
+      spark.setAttribute('aria-hidden', 'true');
+      mascot.parentElement.appendChild(spark);
+      spark.addEventListener('animationend', () => spark.remove(), { once: true });
+    });
+    mascot.addEventListener('animationend', () => mascot.classList.remove('is-waving'));
+  }
+
   document.getElementById('card-guide').addEventListener('toggle', event => {
     if (event.target.open) event.target.querySelectorAll('img[data-src]').forEach(image => {
       if (!image.getAttribute('src')) image.src = image.dataset.src;
@@ -230,6 +248,7 @@
       return;
     }
     starting = true;
+    overlay.classList.remove('is-resting');
     clearError();
     translate(cameraNote, 'cameraHint');
     setButton('btnLoading', true);
@@ -250,6 +269,7 @@
     if (!inAR) return;
     runtime.stop();
     clearError();
+    overlay.classList.add('is-resting');
     translate(cameraNote, 'cameraStopped');
     setButton('btnReady', false);
     showAR(false, focus);

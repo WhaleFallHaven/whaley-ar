@@ -6,33 +6,34 @@
    ============================================================ */
 
 :root {
-  /* Backgrounds */
+  /* Backgrounds — quiet moonlit deep-sea harbor */
   --color-abyss:      #080c16;
   --color-deep:       #0a1628;
   --color-midnight:   #0d2540;
   --color-trench:     #0e3a52;
 
-  /* Brand glow (bioluminescent) */
+  /* Brand & mascot accents (harmonized with Whaley's pastel sky-blue art) */
   --color-glow:       #00c9c0;
   --color-glow-soft:  #7ef7f0;
   --color-glow-dim:   rgba(0, 201, 192, 0.13);
-
-  /* Whale accent */
-  --color-whale:      #5cb8d4;
+  --color-whale:      #6cc4e0;
+  --color-sky:        #9ad8f0;
+  --color-sky-bright: #bfe9fa;
+  --color-ink-dark:   #071320;
 
   /* Text */
-  --color-text-primary:   #e8f4f8;
-  --color-text-secondary: rgba(232, 244, 248, 0.62);
+  --color-text-primary:   #edf6fa;
+  --color-text-secondary: rgba(232, 244, 248, 0.72);
   --color-text-muted:     #9bb4be;
 
   /* Lines */
-  --color-border:     rgba(0, 201, 192, 0.16);
-  --color-border-dim: rgba(255, 255, 255, 0.06);
+  --color-border:     rgba(154, 216, 240, 0.18);
+  --color-border-dim: rgba(255, 255, 255, 0.08);
 
   /* Semantic */
-  --color-error:   #ff7b86;
+  --color-error:   #ff8590;
   --color-warn:    #f4a342;
-  --color-success: #00c9c0;
+  --color-success: #5cd4c8;
 
   /* Type — Adobe Fonts "lxgw-wenkai-tc" (LXGW WenKai TC) for both languages,
      with system CJK fonts as fallback until/if the kit loads. */
@@ -40,6 +41,7 @@
   --f-body:    'lxgw-wenkai-tc', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -102,69 +104,47 @@ html, body {
 }
 #ui-overlay.hidden *, #ui-overlay.hidden::after { animation-play-state: paused; }
 
-/* Layered radial depth — light bleeding from the surface above */
+/* Layered radial depth — soft moonlight filtering through quiet harbor water */
 #ui-overlay::before {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 80% 55% at 25% -5%,  rgba(13, 37, 64, 0.85) 0%, transparent 55%),
-    radial-gradient(ellipse 60% 45% at 85% 5%,   rgba(14, 58, 82, 0.50) 0%, transparent 50%),
-    radial-gradient(ellipse 110% 50% at 50% 105%, rgba(5, 8, 18, 0.98)  0%, transparent 45%);
+    radial-gradient(ellipse 95% 48% at 50% -6%, rgba(44, 108, 152, 0.42) 0%, rgba(16, 48, 78, 0.18) 46%, transparent 74%),
+    radial-gradient(ellipse 55% 40% at 88% 12%, rgba(28, 86, 120, 0.22) 0%, transparent 62%),
+    radial-gradient(ellipse 110% 45% at 50% 106%, rgba(4, 7, 15, 0.92) 0%, transparent 55%);
 }
 
-/* Breathing god-ray shaft from the surface */
-#ui-overlay::after {
-  content: '';
-  position: absolute;
-  top: -5%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 280px;
-  height: 70%;
-  pointer-events: none;
-  background: linear-gradient(180deg,
-    rgba(0, 201, 192, 0.05) 0%,
-    rgba(0, 201, 192, 0.03) 45%,
-    transparent 100%);
-  clip-path: polygon(22% 0%, 78% 0%, 100% 100%, 0% 100%);
-  animation: shaft 9s ease-in-out infinite;
-}
-@keyframes shaft {
-  0%, 100% { opacity: 0.55; transform: translateX(-50%) scaleX(1); }
-  50%      { opacity: 1;    transform: translateX(-50%) scaleX(1.1); }
-}
-
-/* ===== Rising bubbles ===== */
+/* ===== Subtle margin bubbles ===== */
 .bubbles {
   position: absolute;
   inset: 0;
+  z-index: 0;
   pointer-events: none;
   overflow: hidden;
   contain: strict;
 }
 .bubble {
   position: absolute;
-  bottom: -12px;
+  bottom: -16px;
   border-radius: 50%;
-  background: var(--color-glow);
+  border: 1px solid rgba(186, 232, 248, 0.22);
+  background: radial-gradient(circle at 32% 30%, rgba(226, 248, 255, 0.3), rgba(130, 206, 232, 0.04) 68%);
   animation: rise linear infinite;
   will-change: transform, opacity;
 }
-.bubble:nth-child(1) { width: 3px; height: 3px; left: 16%; animation-duration: 9s;  animation-delay: 0s;   opacity: 0.35; }
-.bubble:nth-child(2) { width: 2px; height: 2px; left: 33%; animation-duration: 12s; animation-delay: 2.5s; opacity: 0.25; }
-.bubble:nth-child(3) { width: 4px; height: 4px; left: 51%; animation-duration: 10s; animation-delay: 4s;   opacity: 0.30; }
-.bubble:nth-child(4) { width: 2px; height: 2px; left: 67%; animation-duration: 15s; animation-delay: 1s;   opacity: 0.20; }
-.bubble:nth-child(5) { width: 3px; height: 3px; left: 80%; animation-duration: 11s; animation-delay: 6s;   opacity: 0.28; }
-.bubble:nth-child(6) { width: 2px; height: 2px; left: 24%; animation-duration: 17s; animation-delay: 3s;   opacity: 0.18; }
-.bubble:nth-child(7) { width: 3px; height: 3px; left: 71%; animation-duration: 13s; animation-delay: 7.5s; opacity: 0.25; }
-.bubble:nth-child(8) { width: 2px; height: 2px; left: 44%; animation-duration: 14s; animation-delay: 5s;   opacity: 0.20; }
+.bubble:nth-child(1) { width: 8px;  height: 8px;  left: 6%;  animation-duration: 13s; animation-delay: 0s;   }
+.bubble:nth-child(2) { width: 5px;  height: 5px;  left: 12%; animation-duration: 16s; animation-delay: 4s;   }
+.bubble:nth-child(3) { width: 10px; height: 10px; left: 9%;  animation-duration: 19s; animation-delay: 8.5s; }
+.bubble:nth-child(4) { width: 7px;  height: 7px;  left: 88%; animation-duration: 14s; animation-delay: 2s;   }
+.bubble:nth-child(5) { width: 11px; height: 11px; left: 93%; animation-duration: 18s; animation-delay: 6.5s; }
+.bubble:nth-child(6) { width: 6px;  height: 6px;  left: 84%; animation-duration: 15s; animation-delay: 10s;  }
 @keyframes rise {
-  0%   { transform: translateY(0);                       opacity: 0; }
-  8%   { opacity: 1; }
-  88%  { opacity: 0.7; }
-  100% { transform: translateY(-100vh) translateX(18px); opacity: 0; }
+  0%   { transform: translateY(0) translateX(0);             opacity: 0;    }
+  10%  { opacity: 0.7; }
+  85%  { opacity: 0.45; }
+  100% { transform: translateY(-100vh) translateX(10px);     opacity: 0;    }
 }
 
 /* ============================================================
@@ -198,11 +178,11 @@ html, body {
   transition: color 0.2s, background 0.2s;
 }
 .lang-btn:hover { color: var(--color-text-primary); background: rgba(255, 255, 255, 0.05); }
-.lang-btn.active { color: var(--color-glow-soft); background: var(--color-glow-dim); }
+.lang-btn.active { color: var(--color-sky-bright); background: rgba(154, 216, 240, 0.14); }
 .lang-sep { display: block; width: 1px; height: 10px; background: var(--color-border-dim); }
 
 /* ============================================================
-   SPLASH CONTENT — container dissolves into the background
+   SPLASH CONTENT — Whaley-centered keepsake harbor
    ============================================================ */
 .start-container {
   position: relative;
@@ -210,93 +190,160 @@ html, body {
   text-align: center;
   flex-shrink: 0;
   margin-block: auto;
-  padding: 20px 8px;
+  padding: 12px 8px 20px;
   width: min(100%, 360px);
   background: transparent;
   border: none;
 }
 
-.brand-studio {
-  font-size: 11px;
-  letter-spacing: 0.22em;
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  margin: 0 0 28px;
-  font-weight: 300;
+.whaley-stage {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 12px;
+  padding: 14px;
+}
+/* Soft moonlit water mist behind Whaley so the hand-inked outline reads warmly */
+.whaley-stage::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(164, 220, 246, 0.22) 0%, rgba(110, 184, 222, 0.08) 46%, transparent 72%);
+}
+.whaley-mascot {
+  position: relative;
+  z-index: 1;
+  appearance: none;
+  border: none;
+  padding: 0;
+  background: transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  display: block;
+  -webkit-tap-highlight-color: transparent;
+}
+.whaley-mascot img {
+  display: block;
+  width: clamp(112px, 31vw, 136px);
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+  animation: whaley-bob 5.4s ease-in-out infinite;
+  transition: transform 0.35s var(--ease-out), opacity 0.35s var(--ease-out);
+}
+.whaley-mascot:hover img {
+  transform: translateY(-3px) scale(1.03);
+}
+.whaley-mascot.is-waving img {
+  animation: whaley-wave 0.52s var(--ease-spring) 1;
+}
+#ui-overlay.is-resting .whaley-mascot:not(.is-waving) img {
+  animation-duration: 7.5s;
+  opacity: 0.9;
+}
+@keyframes whaley-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50%      { transform: translateY(-6px) rotate(1.4deg); }
+}
+@keyframes whaley-wave {
+  0%   { transform: translateY(0) rotate(0deg) scale(1); }
+  30%  { transform: translateY(-10px) rotate(-6deg) scale(1.07); }
+  62%  { transform: translateY(-4px) rotate(5deg) scale(1.03); }
+  100% { transform: translateY(0) rotate(0deg) scale(1); }
+}
+.whaley-spark {
+  position: absolute;
+  top: 22%;
+  right: 12%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(191, 233, 250, 0.72);
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.6), transparent 70%);
+  pointer-events: none;
+  animation: whaley-spark-rise 0.95s var(--ease-out) forwards;
+}
+@keyframes whaley-spark-rise {
+  0%   { opacity: 0; transform: translate(0, 4px) scale(0.5); }
+  25%  { opacity: 0.95; }
+  100% { opacity: 0; transform: translate(10px, -36px) scale(1.25); }
 }
 
 hgroup { margin: 0; }
 
 .brand-title {
   font-family: var(--f-display);
-  font-size: clamp(3rem, 12vw, 4rem);
+  font-size: clamp(2.6rem, 11vw, 3.5rem);
   color: var(--color-text-primary);
   margin: 0 0 6px;
-  line-height: 1;
+  line-height: 1.05;
   letter-spacing: 0.06em;
   font-weight: 400;
 }
 
 .brand-en {
-  font-size: 11px;
-  letter-spacing: 0.32em;
+  font-size: 12px;
+  letter-spacing: 0.28em;
   color: var(--color-whale);
-  margin: 0 0 26px;
+  margin: 0 0 18px;
   font-weight: 300;
 }
 
-.brand-divider {
-  width: 44px;
-  height: 1px;
-  background: var(--color-glow);
-  margin: 0 auto 28px;
-  box-shadow: 0 0 8px rgba(0, 201, 192, 0.7);
+.brand-wave {
+  display: block;
+  margin: 0 auto 18px;
+  color: rgba(154, 216, 240, 0.36);
 }
 
 #main-instruction {
   font-size: 1rem;
-  line-height: 1.75;
+  line-height: 1.7;
   color: var(--color-text-secondary);
-  margin: 0 0 28px;
+  margin: 0 0 24px;
   font-weight: 300;
   letter-spacing: 0.02em;
   text-wrap: balance;
 }
 
 /* ============================================================
-   START BUTTON — outlined glowing pill
+   START BUTTON — warm sea-sky filled primary pill
    ============================================================ */
 #start-button {
   scroll-margin-block: 16px;
   appearance: none;
-  background: transparent;
-  border: 1px solid var(--color-glow);
-  color: var(--color-glow-soft);
-  padding: 14px 40px;
+  background: var(--color-sky);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  color: var(--color-ink-dark);
+  padding: 13px 40px;
   font-family: var(--f-body);
   font-size: 1rem;
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: 0.06em;
   border-radius: 40px;
   cursor: pointer;
-  min-width: 180px;
-  min-height: 44px;
-  transition: box-shadow 0.4s var(--ease-out), transform 0.3s var(--ease-out);
-  box-shadow: 0 0 18px var(--color-glow-dim), inset 0 0 18px var(--color-glow-dim);
-  animation: pulse 3.5s ease-in-out 1.6s infinite;
+  min-width: 184px;
+  min-height: 46px;
+  box-shadow: 0 8px 22px rgba(2, 8, 18, 0.44);
+  transition: background 0.25s var(--ease-out), transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
 }
 #start-button:hover:not(:disabled) {
-  box-shadow: 0 0 44px rgba(0, 201, 192, 0.28), inset 0 0 32px rgba(0, 201, 192, 0.12);
+  background: var(--color-sky-bright);
+  box-shadow: 0 12px 26px rgba(2, 8, 18, 0.52);
   transform: translateY(-2px);
-  animation: none;
+}
+#start-button:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
 }
 #start-button[data-state="retry"],
 #start-button[data-state="reload"] {
   border-color: var(--color-warn);
   background: rgba(244, 163, 66, 0.14);
   color: var(--color-text-primary);
+  font-weight: 400;
   box-shadow: none;
-  animation: none;
 }
 #start-button[data-state="retry"]:hover:not(:disabled),
 #start-button[data-state="reload"]:hover:not(:disabled) {
@@ -304,15 +351,12 @@ hgroup { margin: 0; }
   box-shadow: none;
 }
 #start-button:disabled {
+  background: rgba(154, 216, 240, 0.14);
   border-color: rgba(255, 255, 255, 0.1);
   color: var(--color-text-muted);
+  font-weight: 400;
   box-shadow: none;
   cursor: not-allowed;
-  animation: none;
-}
-@keyframes pulse {
-  0%, 100% { box-shadow: 0 0 18px var(--color-glow-dim), inset 0 0 18px var(--color-glow-dim); }
-  50%      { box-shadow: 0 0 34px rgba(0, 201, 192, 0.22), inset 0 0 28px rgba(0, 201, 192, 0.14); }
 }
 
 /* ============================================================

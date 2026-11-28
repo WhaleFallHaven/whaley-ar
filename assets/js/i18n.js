@@ -46,7 +46,8 @@
   var STRINGS = {
     zh: {
       pageTitle:             '鲸落港 · 鲸鲸 AR',
-      studio:                '鲸鲸工作室 · Whaley Studio',
+      whaleyAlt:             '抱着小方块的鲸鲸，正笑眯眯地看着你',
+      whaleyPoke:            '戳戳鲸鲸',
       titleEn:               'WHALEFALL HAVEN',
       instruction:           '拿起你的鲸鲸卡片，唤醒镜头里的鲸鲸',
       cameraHint:            '点击开始才会开启摄像头，画面仅本地识别、不上传。',
@@ -102,7 +103,8 @@
     },
     en: {
       pageTitle:             'Whalefall Haven · Whaley AR',
-      studio:                'Whaley Studio',
+      whaleyAlt:             'Whaley smiling while holding a small cube',
+      whaleyPoke:            'Say hi to Whaley',
       titleEn:               'WHALEFALL HAVEN',
       instruction:           'Hold up your card to wake Whaley in AR',
       cameraHint:            'Camera opens only after you tap Start — nothing is recorded or uploaded.',
