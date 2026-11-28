@@ -50,6 +50,9 @@ export async function createExperience(container, assets, onError = () => {}, on
       }),
     });
     skeletonMesh.position.set(0, 0, -0.5);
+    // Enable Spine automatic frame blending (crossfade) between animation clips.
+    skeletonMesh.state.data.defaultMix = 0.2;
+    skeletonMesh.state.data.setMix('See', 'See', 0.15);
   } catch (error) {
     skeletonMesh?.dispose();
     atlas?.dispose();
@@ -102,27 +105,30 @@ export async function createExperience(container, assets, onError = () => {}, on
     anchor.postMatrix = new THREE.Matrix4().compose(position, quaternion, scale);
   };
 
-  const playAnimation = (name, loop, complete) => {
-    const entry = skeletonMesh.state.setAnimation(0, name, loop);
-    if (complete) entry.listener = { complete };
+  const queueIdleTired = () => {
+    const entry = skeletonMesh.state.addAnimation(0, 'Idle_tired', true, 0);
+    entry.listener = {
+      start: () => {
+        if (activeTarget === null) return;
+        isAnimating = false;
+        greeting = false;
+        report();
+      },
+    };
   };
 
   const idle = (afterGreeting = false) => {
     greeting = afterGreeting;
     if (reducedMotion.matches && !afterGreeting) {
-      playAnimation('Idle_tired', true);
+      skeletonMesh.state.setAnimation(0, 'Idle_tired', true);
       skeletonMesh.update(0);
       isAnimating = false;
       report();
       return;
     }
     isAnimating = true;
-    playAnimation('idle_adv', false, () => {
-      playAnimation('Idle_tired', true);
-      isAnimating = false;
-      greeting = false;
-      report();
-    });
+    skeletonMesh.state.setAnimation(0, 'idle_adv', false);
+    queueIdleTired();
     report();
   };
 
@@ -132,7 +138,14 @@ export async function createExperience(container, assets, onError = () => {}, on
     if (next === activeTarget) return;
     activeTarget = next;
     skeletonMesh.removeFromParent();
-    if (next === null) { isAnimating = false; greeting = false; report(); return; }
+    if (next === null) {
+      skeletonMesh.state.clearTracks();
+      skeletonMesh.skeleton.setToSetupPose();
+      isAnimating = false;
+      greeting = false;
+      report();
+      return;
+    }
     anchors[next].group.add(skeletonMesh);
     skeletonMesh.scale.set(anchors[next].mirror ? -0.0005 : 0.0005, 0.0005, 0.0005);
     idle();
@@ -229,7 +242,11 @@ export async function createExperience(container, assets, onError = () => {}, on
     if (!started || activeTarget === null || isAnimating) return;
     isAnimating = true;
     greeting = true;
-    playAnimation('See', false, () => idle(true));
+    // Play See twice in a row, then blend smoothly through idle_adv back to Idle_tired.
+    skeletonMesh.state.setAnimation(0, 'See', false);
+    skeletonMesh.state.addAnimation(0, 'See', false, 0);
+    skeletonMesh.state.addAnimation(0, 'idle_adv', false, 0);
+    queueIdleTired();
     report();
   }
 
