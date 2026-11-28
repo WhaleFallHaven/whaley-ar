@@ -88,7 +88,7 @@
               type="button"
               class="whaley-mascot"
               data-i18n-label="whaleyPoke"
-              aria-label="Say hi to Whaley">
+              aria-label="Poke Whaley">
         <img src="./assets/img/whaley-splash.png"
              width="136"
              height="136"
@@ -170,19 +170,14 @@
 <section id="ar-hud" hidden inert aria-hidden="true" aria-label="AR controls" data-i18n-label="arControls">
   <div class="ar-toolbar">
     <button id="exit-ar" type="button" class="ar-control" data-i18n="exitAr"></button>
-    <button id="toggle-hints" type="button" class="ar-control" aria-expanded="true" aria-controls="ar-hint" data-i18n="hideHints"></button>
   </div>
   <svg class="scan-reticle" viewBox="0 0 180 230" fill="none" aria-hidden="true">
     <path d="M1 31V1H31M149 1H179V31M179 199V229H149M31 229H1V199" />
   </svg>
-  <div class="ar-guidance">
-    <div id="ar-hint" role="status" aria-live="polite" aria-atomic="true">
-      <p id="ar-hint-title" data-i18n="hintScan"></p>
-      <p id="ar-hint-detail" data-i18n="hintScanDetail"></p>
-    </div>
+  <div class="ar-dock">
     <button id="ar-card-peek"
             type="button"
-            class="ar-link-btn"
+            class="ar-control"
             aria-expanded="false"
             aria-controls="ar-card-strip"
             data-i18n="peekCards"></button>

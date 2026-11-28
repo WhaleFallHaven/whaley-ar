@@ -282,23 +282,17 @@ test('card guide, tracking hints, keyboard greeting, and exit/re-entry work toge
   assert.equal(await page.evaluate(() => document.activeElement.id), 'exit-ar');
   assert.equal(await page.locator('#ui-overlay').evaluate(element => element.inert), true);
   assert.equal(await page.locator('#copyright-drawer').isVisible(), false);
-  assert.equal(await page.locator('#ar-hint-title').innerText(), 'Bring Whaley into view');
+  assert.equal(await page.locator('#ar-card-peek').isVisible(), true);
   await capture(page, 'ar-searching');
-  await page.keyboard.press('Tab');
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'toggle-hints');
-  await page.keyboard.press('Space');
-  assert.equal(await page.locator('#ar-hint').isVisible(), false);
-  await page.keyboard.press('Space');
-  assert.equal(await page.locator('#ar-hint').isVisible(), true);
   await page.evaluate(() => document.getElementById('ar-stage')._whaley.setTargetVisible(0, true));
   await page.waitForFunction(() => !document.getElementById('greet-whaley').disabled);
-  assert.equal(await page.locator('#ar-hint-title').innerText(), 'Tap Whaley to say hello');
+  assert.equal(await page.locator('#greet-whaley').innerText(), 'Poke Whaley');
   await page.evaluate(() => WhaleyI18n.setLang('zh'));
-  assert.equal(await page.locator('#ar-hint-title').innerText(), '轻点鲸鲸，打个招呼');
+  assert.equal(await page.locator('#greet-whaley').innerText(), '戳一下鲸鲸');
   await page.evaluate(() => WhaleyI18n.setLang('en'));
   await page.locator('#greet-whaley').focus();
   await page.keyboard.press('Enter');
-  assert.equal(await page.locator('#ar-hint-title').innerText(), 'Whaley says hello');
+  assert.equal(await page.locator('#ar-hud').getAttribute('data-tracking'), 'greeting');
   const delta = await page.evaluate(() => {
     const w = document.getElementById('ar-stage')._whaley;
     const before = w.skeletonMesh.state.getCurrent(0).trackTime;
@@ -307,7 +301,7 @@ test('card guide, tracking hints, keyboard greeting, and exit/re-entry work toge
   });
   assert.ok(Math.abs(delta - 0.05) < 0.001, 'resume delta is capped at 50 ms');
   await page.evaluate(() => document.getElementById('ar-stage')._whaley.setTargetVisible(0, false));
-  await page.waitForFunction(() => document.getElementById('ar-hud').dataset.tracking === 'lost');
+  await page.waitForFunction(() => document.getElementById('ar-hud').dataset.tracking === 'searching');
   assert.equal(await page.locator('#greet-whaley').isDisabled(), true);
   await capture(page, 'ar-lost');
   const downloads = assetRequests.length;

@@ -18,12 +18,10 @@
   const cameraNote = document.querySelector('.camera-note');
   const hud = document.getElementById('ar-hud');
   const exitButton = document.getElementById('exit-ar');
-  const hintToggle = document.getElementById('toggle-hints');
-  const hint = document.getElementById('ar-hint');
   const cardPeekButton = document.getElementById('ar-card-peek');
   const cardStrip = document.getElementById('ar-card-strip');
   const greetButton = document.getElementById('greet-whaley');
-  let inAR = false, lostTimer, hintState = '', hasSeenWhaley = false;
+  let inAR = false, lostTimer;
   const translate = (element, key) => {
     element.dataset.i18n = key;
     element.textContent = t(key);
@@ -123,37 +121,21 @@
   }
   cardPeekButton.addEventListener('click', () => toggleCardPeek(cardStrip.hidden));
 
-  function setHint(state) {
-    if (hintState === state) return;
-    hintState = state;
-    hud.dataset.tracking = state;
-    const keys = { searching: 'hintScan', found: 'hintFound', ready: 'hintTap', greeting: 'hintGreeting', lost: 'hintLost' };
-    translate(document.getElementById('ar-hint-title'), keys[state]);
-    translate(document.getElementById('ar-hint-detail'), keys[state] + 'Detail');
-  }
   function trackingChanged({ visible, interactive, greeting }) {
     clearTimeout(lostTimer);
     greetButton.disabled = !interactive;
     greetButton.setAttribute('aria-disabled', String(!interactive));
     greetButton.setAttribute('aria-busy', String(greeting));
-    greetButton.hidden = !(visible && (interactive || greeting));
+    greetButton.hidden = !visible;
     cardPeekButton.hidden = visible;
     if (visible) {
       toggleCardPeek(false);
-      hasSeenWhaley = true;
-      setHint(greeting ? 'greeting' : interactive ? 'ready' : 'found');
+      hud.dataset.tracking = greeting ? 'greeting' : interactive ? 'ready' : 'found';
     } else {
-      // Small tracking flickers should not repeatedly announce "lost".
-      lostTimer = setTimeout(() => setHint(hasSeenWhaley ? 'lost' : 'searching'), 650);
+      // Small tracking flickers should not immediately flash the scan reticle back on.
+      lostTimer = setTimeout(() => { hud.dataset.tracking = 'searching'; }, 650);
     }
   }
-  hintToggle.addEventListener('click', () => {
-    hint.hidden = !hint.hidden;
-    if (hint.hidden) toggleCardPeek(false);
-    hud.classList.toggle('hints-hidden', hint.hidden);
-    hintToggle.setAttribute('aria-expanded', String(!hint.hidden));
-    translate(hintToggle, hint.hidden ? 'showHints' : 'hideHints');
-  });
   function showAR(active, focus = true) {
     inAR = active;
     toggleDrawer(false);
@@ -280,8 +262,7 @@
       setStage('arLoading', 3, 3);
       await experience.start();
       loading.hidden = true;
-      hasSeenWhaley = false;
-      setHint('searching');
+      hud.dataset.tracking = 'searching';
       showAR(true);
     } catch (error) { fail(error); }
     finally { starting = false; }

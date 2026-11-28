@@ -52,7 +52,6 @@ export async function createExperience(container, assets, onError = () => {}, on
     skeletonMesh.position.set(0, 0, -0.5);
     // Enable Spine automatic frame blending (crossfade) between animation clips.
     skeletonMesh.state.data.defaultMix = 0.2;
-    skeletonMesh.state.data.setMix('See', 'See', 0.15);
   } catch (error) {
     skeletonMesh?.dispose();
     atlas?.dispose();
@@ -242,9 +241,9 @@ export async function createExperience(container, assets, onError = () => {}, on
     if (!started || activeTarget === null || isAnimating) return;
     isAnimating = true;
     greeting = true;
-    // Play See twice in a row, then blend smoothly through idle_adv back to Idle_tired.
+    // Play See -> idle_adv x2 -> Idle_tired with Spine crossfade blending.
     skeletonMesh.state.setAnimation(0, 'See', false);
-    skeletonMesh.state.addAnimation(0, 'See', false, 0);
+    skeletonMesh.state.addAnimation(0, 'idle_adv', false, 0);
     skeletonMesh.state.addAnimation(0, 'idle_adv', false, 0);
     queueIdleTired();
     report();

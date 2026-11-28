@@ -43,7 +43,7 @@ The card is a physical keepsake from Whalefall Haven events, and Whaley lives on
 
 - Names: 鲸落港 / Whalefall Haven, 鲸鲸工作室 / Whaley Studio, 鲸鲸 / Whaley.
 - Credits: © 鲸鲸工作室. Art by Tworain, development by Billiton.
-- Voice: gentle and warm, centered on Whaley as a cozy, sleepy character ("Whaley is waking up", "Tap Whaley to say hello").
+- Voice: spare, natural, and lightly chaotic—Whaley is not a purely cute mascot; avoid overly cutesy narration or wordy AR hint copy (in AR, use a single direct button: "戳一下鲸鲸" / "Poke Whaley").
 - Whaley's character art and Spine animation (`assets/spine/Whaley.*`) are the authoritative depiction of the mascot.
 - Steam: app 3061230, shown as "Whalefall Haven on Steam".
 - Xiaoheihe (小黑盒): `https://api.xiaoheihe.cn/game/share_game_detail?appid=4ddc69b16b8c`.
