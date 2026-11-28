@@ -96,12 +96,12 @@
     </div>
 
     <!--
-      hgroup groups the Chinese title + English subtitle semantically.
+      hgroup pairs the primary active-language title with its sibling-script subtitle.
       Screen readers treat them as a single heading unit.
     -->
     <hgroup>
-      <h1 class="brand-title">鲸落港</h1>
-      <p  class="brand-en" data-i18n="titleEn" role="doc-subtitle"></p>
+      <h1 class="brand-title" data-i18n="titleMain">鲸落港</h1>
+      <p  class="brand-sub" data-i18n="titleSub" role="doc-subtitle"></p>
     </hgroup>
 
     <svg class="brand-wave" viewBox="0 0 56 8" width="56" height="8" fill="none" aria-hidden="true">
@@ -170,8 +170,8 @@
 
 <section id="ar-hud" hidden inert aria-hidden="true" aria-label="AR controls" data-i18n-label="arControls">
   <div class="ar-toolbar">
-    <button id="exit-ar" class="ar-control" data-i18n="exitAr"></button>
-    <button id="toggle-hints" class="ar-control" aria-expanded="true" aria-controls="ar-hint" data-i18n="hideHints"></button>
+    <button id="exit-ar" type="button" class="ar-control" data-i18n="exitAr"></button>
+    <button id="toggle-hints" type="button" class="ar-control" aria-expanded="true" aria-controls="ar-hint" data-i18n="hideHints"></button>
   </div>
   <svg class="scan-reticle" viewBox="0 0 180 230" fill="none" aria-hidden="true">
     <path d="M1 31V1H31M149 1H179V31M179 199V229H149M31 229H1V199" />
@@ -181,7 +181,23 @@
       <p id="ar-hint-title" data-i18n="hintScan"></p>
       <p id="ar-hint-detail" data-i18n="hintScanDetail"></p>
     </div>
-    <button id="greet-whaley" class="ar-control" disabled aria-disabled="true" data-i18n="greetWhaley"></button>
+    <button id="ar-card-peek"
+            type="button"
+            class="ar-link-btn"
+            aria-expanded="false"
+            aria-controls="ar-card-strip"
+            data-i18n="peekCards"></button>
+    <div id="ar-card-strip" class="ar-card-strip" hidden>
+      <img data-src="./assets/targets/card-preview-2.png" width="256" height="256"
+           data-i18n-alt="cardV4Front" alt="New Whaley cube card (front)" />
+      <img data-src="./assets/targets/card-preview-3.png" width="256" height="256"
+           data-i18n-alt="cardV4Back" alt="New Whaley cube card (back)" />
+      <img data-src="./assets/targets/card-preview-0.png" width="256" height="366"
+           data-i18n-alt="cardFront" alt="Classic Whaley card (front)" />
+      <img data-src="./assets/targets/card-preview-1.png" width="256" height="366"
+           data-i18n-alt="cardBack" alt="Classic Whaley card (back)" />
+    </div>
+    <button id="greet-whaley" type="button" class="ar-control ar-primary" hidden disabled aria-disabled="true" data-i18n="greetWhaley"></button>
   </div>
 </section>
 

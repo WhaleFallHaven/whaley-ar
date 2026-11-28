@@ -20,6 +20,8 @@
   const exitButton = document.getElementById('exit-ar');
   const hintToggle = document.getElementById('toggle-hints');
   const hint = document.getElementById('ar-hint');
+  const cardPeekButton = document.getElementById('ar-card-peek');
+  const cardStrip = document.getElementById('ar-card-strip');
   const greetButton = document.getElementById('greet-whaley');
   let inAR = false, lostTimer, hintState = '', hasSeenWhaley = false;
   const translate = (element, key) => {
@@ -68,9 +70,17 @@
   tab.addEventListener('click', () => toggleDrawer(!drawer.classList.contains('expanded')));
   drawerBackdrop.addEventListener('click', () => toggleDrawer(false));
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && drawer.classList.contains('expanded')) {
+    if (event.key !== 'Escape') return;
+    if (drawer.classList.contains('expanded')) {
       toggleDrawer(false);
       tab.focus();
+    } else if (inAR) {
+      if (!cardStrip.hidden) {
+        toggleCardPeek(false);
+        cardPeekButton.focus();
+      } else {
+        exitAR();
+      }
     }
   });
   // Measure only the collapsed tab so expanding the bottom sheet overlays the
@@ -101,6 +111,18 @@
     });
   });
 
+  function toggleCardPeek(open) {
+    cardStrip.hidden = !open;
+    cardPeekButton.setAttribute('aria-expanded', String(open));
+    translate(cardPeekButton, open ? 'hideCards' : 'peekCards');
+    if (open) {
+      cardStrip.querySelectorAll('img[data-src]').forEach(image => {
+        if (!image.getAttribute('src')) image.src = image.dataset.src;
+      });
+    }
+  }
+  cardPeekButton.addEventListener('click', () => toggleCardPeek(cardStrip.hidden));
+
   function setHint(state) {
     if (hintState === state) return;
     hintState = state;
@@ -114,7 +136,10 @@
     greetButton.disabled = !interactive;
     greetButton.setAttribute('aria-disabled', String(!interactive));
     greetButton.setAttribute('aria-busy', String(greeting));
+    greetButton.hidden = !(visible && (interactive || greeting));
+    cardPeekButton.hidden = visible;
     if (visible) {
+      toggleCardPeek(false);
       hasSeenWhaley = true;
       setHint(greeting ? 'greeting' : interactive ? 'ready' : 'found');
     } else {
@@ -124,6 +149,7 @@
   }
   hintToggle.addEventListener('click', () => {
     hint.hidden = !hint.hidden;
+    if (hint.hidden) toggleCardPeek(false);
     hud.classList.toggle('hints-hidden', hint.hidden);
     hintToggle.setAttribute('aria-expanded', String(!hint.hidden));
     translate(hintToggle, hint.hidden ? 'showHints' : 'hideHints');
@@ -131,7 +157,12 @@
   function showAR(active, focus = true) {
     inAR = active;
     toggleDrawer(false);
+    toggleCardPeek(false);
     if (active) {
+      greetButton.hidden = true;
+      greetButton.disabled = true;
+      greetButton.setAttribute('aria-disabled', 'true');
+      cardPeekButton.hidden = false;
       hud.hidden = false;
       hud.inert = false;
       hud.setAttribute('aria-hidden', 'false');

@@ -123,9 +123,11 @@ test('nothing downloads before Start; camera denial shows recovery hint and retr
   });
   await page.goto(base);
   await ready(page);
+  assert.equal(await page.locator('h1').innerText(), 'Whalefall Haven');
   assert.equal(requests.length, 0, 'opt-in startup does not fetch assets before Start');
   assert.equal(await page.locator('video').count(), 0);
   await page.getByRole('button', { name: '切换到中文' }).click();
+  assert.equal(await page.locator('h1').innerText(), '鲸落港');
   assert.equal(await page.locator('#start-button').innerText(), '开始体验');
   await page.getByRole('button', { name: 'Switch to English' }).click();
   await page.locator('#start-button').click();
