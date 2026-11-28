@@ -668,9 +668,10 @@ hgroup { margin: 0; }
 .ar-link-btn:hover { text-decoration: underline; color: var(--color-sky-bright); }
 .ar-card-strip {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 88px));
+  justify-content: center;
   align-items: center;
-  gap: 8px;
+  gap: 14px;
   margin-top: 8px;
   padding-top: 10px;
   border-top: 1px solid var(--color-border-dim);
@@ -772,10 +773,6 @@ hgroup { margin: 0; }
 @media (min-width: 600px) {
   #ui-overlay { scrollbar-gutter: stable both-edges; }
   .start-container { width: min(100%, 440px); }
-  .card-previews {
-    grid-template-columns: repeat(4, minmax(0, 94px));
-    gap: 12px;
-  }
   #copyright-drawer {
     left: 50%;
     right: auto;
