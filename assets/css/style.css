@@ -630,7 +630,7 @@ hgroup { margin: 0; }
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + var(--drawer-height, 44px)) max(16px, env(safe-area-inset-left, 0px));
   pointer-events: none;
 }
 .ar-toolbar { display: flex; justify-content: space-between; align-items: start; gap: 12px; width: 100%; }

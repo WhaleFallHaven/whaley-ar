@@ -217,7 +217,7 @@ test('a corrupt successful texture response is discarded on Retry', async t => {
 
 test('camera timeout offers Reload and stops a camera granted after timeout', async t => {
   const page = await openPage(t);
-  await page.route('**/assets/js/ar.js', async route => route.fulfill({
+  await page.route('**/assets/js/ar.js*', async route => route.fulfill({
     contentType: 'text/javascript',
     body: (await fs.readFile(path.join(root, 'assets/js/ar.js'), 'utf8')).replace('function start(timeout = 45000)', 'function start(timeout = 200)'),
   }));
@@ -244,7 +244,7 @@ test('camera timeout offers Reload and stops a camera granted after timeout', as
 
 test('rejected tracking initialization releases the camera and shows Reload', async t => {
   const page = await openPage(t);
-  await page.route('**/assets/js/ar.js', async route => route.fulfill({
+  await page.route('**/assets/js/ar.js*', async route => route.fulfill({
     contentType: 'text/javascript',
     body: (await fs.readFile(path.join(root, 'assets/js/ar.js'), 'utf8')).replace('await nextController.dummyRun(localVideo);', 'throw new Error("Simulated tracking failure");'),
   }));
@@ -281,7 +281,12 @@ test('card guide, tracking hints, keyboard greeting, and exit/re-entry work toge
   await cameraReady(page);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'exit-ar');
   assert.equal(await page.locator('#ui-overlay').evaluate(element => element.inert), true);
-  assert.equal(await page.locator('#copyright-drawer').isVisible(), false);
+  assert.equal(await page.locator('#copyright-drawer').isVisible(), true);
+  await page.locator('#copyright-tab').click();
+  assert.equal(await page.locator('#copyright-content').evaluate(element => element.inert), false);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#copyright-content').evaluate(element => element.inert), true);
+  assert.equal(await page.locator('#ar-hud').isVisible(), true);
   assert.equal(await page.locator('#ar-card-peek').isVisible(), true);
   await capture(page, 'ar-searching');
   await page.evaluate(() => document.getElementById('ar-stage')._whaley.setTargetVisible(0, true));

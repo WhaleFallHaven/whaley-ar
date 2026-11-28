@@ -22,10 +22,27 @@
   const cardStrip = document.getElementById('ar-card-strip');
   const greetButton = document.getElementById('greet-whaley');
   let inAR = false, lostTimer;
+  const CAMERA_SEEN_KEY = 'whaley-camera-granted';
+  let isFirstCamera = true;
+  try { isFirstCamera = localStorage.getItem(CAMERA_SEEN_KEY) !== '1'; } catch (_) {}
+  const markCameraGranted = () => {
+    isFirstCamera = false;
+    try { localStorage.setItem(CAMERA_SEEN_KEY, '1'); } catch (_) {}
+  };
   const translate = (element, key) => {
     element.dataset.i18n = key;
     element.textContent = t(key);
   };
+  const syncCameraNote = () => translate(cameraNote, isFirstCamera ? 'cameraFirstHint' : 'cameraHint');
+  syncCameraNote();
+  if (isFirstCamera && navigator.permissions && typeof navigator.permissions.query === 'function') {
+    navigator.permissions.query({ name: 'camera' }).then(status => {
+      if (status.state === 'granted') {
+        markCameraGranted();
+        if (!inAR && cameraNote.dataset.i18n === 'cameraFirstHint') syncCameraNote();
+      }
+    }).catch(() => {});
+  }
   const makeError = (key, requiresReload = false, hintKey = '') =>
     Object.assign(new Error(key), { key, requiresReload, hintKey });
   const setButton = (key, busy, state = '') => {
@@ -58,6 +75,7 @@
   const tab = document.getElementById('copyright-tab');
   const drawerContent = document.getElementById('copyright-content');
   function toggleDrawer(open) {
+    if (open) toggleCardPeek(false);
     if (!open && drawerContent.contains(document.activeElement)) tab.focus();
     drawer.classList.toggle('expanded', open);
     drawerBackdrop.hidden = !open;
@@ -110,6 +128,7 @@
   });
 
   function toggleCardPeek(open) {
+    if (open) toggleDrawer(false);
     cardStrip.hidden = !open;
     cardPeekButton.setAttribute('aria-expanded', String(open));
     translate(cardPeekButton, open ? 'hideCards' : 'peekCards');
@@ -152,15 +171,11 @@
       overlay.inert = true;
       overlay.setAttribute('aria-hidden', 'true');
       overlay.classList.add('hidden');
-      drawer.inert = true;
-      drawer.hidden = true;
     } else {
       clearTimeout(lostTimer);
       overlay.inert = false;
       overlay.setAttribute('aria-hidden', 'false');
       overlay.classList.remove('hidden');
-      drawer.hidden = false;
-      drawer.inert = false;
       if (focus) button.focus({ preventScroll: true });
       else if (hud.contains(document.activeElement)) document.activeElement.blur();
       hud.inert = true;
@@ -200,7 +215,7 @@
       let timer;
       try {
         helpers = helpers || await Promise.race([
-          import('./startup.js?v=2'),
+          import('./startup.js?v=3'),
           new Promise((_, reject) => {
             timer = setTimeout(() => reject(makeError('errRuntimeTimeout', true)), 30000);
           }),
@@ -210,7 +225,7 @@
       } finally { clearTimeout(timer); }
       loadAssets = loadAssets || helpers.createAssetLoader();
       const assetsPromise = loadAssets();
-      const modulePromise = helpers.withTimeout(import('./ar.js?v=2'), 30000,
+      const modulePromise = helpers.withTimeout(import('./ar.js?v=3'), 30000,
         helpers.startupError('errRuntimeTimeout', true)).catch(error => {
           throw error.key ? error : helpers.startupError('errRuntimeReload', true);
         });
@@ -226,7 +241,7 @@
       setStage('modelPreparing', 2, 3);
       const onVideoBlocked = blocked => {
         if (!starting) return;
-        setStage(blocked ? 'videoPlayBlocked' : 'arLoading', 3, 3);
+        setStage(blocked ? 'videoPlayBlocked' : (isFirstCamera ? 'arLoadingFirst' : 'arLoading'), 3, 3);
       };
       try { runtime = await ar.createExperience(arStage, assets, fail, trackingChanged, onVideoBlocked); }
       catch (error) {
@@ -255,12 +270,13 @@
     starting = true;
     overlay.classList.remove('is-resting');
     clearError();
-    translate(cameraNote, 'cameraHint');
+    syncCameraNote();
     setButton('btnLoading', true);
     try {
       const experience = await prepare();
-      setStage('arLoading', 3, 3);
+      setStage(isFirstCamera ? 'arLoadingFirst' : 'arLoading', 3, 3);
       await experience.start();
+      markCameraGranted();
       loading.hidden = true;
       hud.dataset.tracking = 'searching';
       showAR(true);
