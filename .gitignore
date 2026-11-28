@@ -141,8 +141,10 @@ dist
 *.mind.temp
 # Keep compiled .mind files and lightweight card-preview-*.png; ignore raw high-res marker PNGs
 whaley-cubes-w-texts-v4-*.png
+whaley-cube-pure.png
 
 # OS / editor junk
 .DS_Store
 Thumbs.db
 *.log
+/.agents

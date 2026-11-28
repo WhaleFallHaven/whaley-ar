@@ -599,7 +599,7 @@ hgroup { margin: 0; }
 }
 .card-guide summary:hover { text-decoration: underline; color: var(--color-sky-bright); }
 .card-previews { display: grid; grid-template-columns: repeat(2, minmax(0, min(40vw, 104px))); justify-content: center; align-items: center; gap: 12px 14px; margin-top: 12px; }
-.card-previews img { width: 100%; height: auto; object-fit: contain; border-radius: 8px; border: 1px solid rgba(154, 216, 240, 0.2); background: #05080f; }
+.card-previews img { width: 100%; height: auto; object-fit: contain; border-radius: 8px; background: transparent; }
 .card-guide p { margin-top: 10px; }
 
 /* AR guidance sits outside the scene, leaving the character free to be tapped. */
@@ -685,8 +685,7 @@ hgroup { margin: 0; }
   height: auto;
   object-fit: contain;
   border-radius: 6px;
-  border: 1px solid rgba(154, 216, 240, 0.2);
-  background: #05080f;
+  background: transparent;
 }
 .ar-guidance {
   width: min(100%, 28rem);
