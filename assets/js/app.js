@@ -200,7 +200,7 @@
       let timer;
       try {
         helpers = helpers || await Promise.race([
-          import('./startup.js'),
+          import('./startup.js?v=2'),
           new Promise((_, reject) => {
             timer = setTimeout(() => reject(makeError('errRuntimeTimeout', true)), 30000);
           }),
@@ -210,7 +210,7 @@
       } finally { clearTimeout(timer); }
       loadAssets = loadAssets || helpers.createAssetLoader();
       const assetsPromise = loadAssets();
-      const modulePromise = helpers.withTimeout(import('./ar.js'), 30000,
+      const modulePromise = helpers.withTimeout(import('./ar.js?v=2'), 30000,
         helpers.startupError('errRuntimeTimeout', true)).catch(error => {
           throw error.key ? error : helpers.startupError('errRuntimeReload', true);
         });
