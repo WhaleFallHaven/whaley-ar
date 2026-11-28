@@ -135,37 +135,6 @@
     }
   }
 
-  const ua = navigator.userAgent.toLowerCase();
-  if (/micromessenger/.test(ua) && /iphone|ipad|ipod/.test(ua)) {
-    document.getElementById('safari-warning').style.display = 'block';
-    document.getElementById('normal-interface').style.display = 'none';
-    document.getElementById('main-instruction').style.display = 'none';
-    const copy = document.getElementById('copy-link-button');
-    const success = document.getElementById('copy-success');
-    copy.addEventListener('click', async () => {
-      let copied = false;
-      try {
-        await navigator.clipboard.writeText(location.href);
-        copied = true;
-      } catch (_) {
-        const field = document.createElement('textarea');
-        field.value = location.href;
-        document.body.appendChild(field);
-        field.select();
-        try { copied = document.execCommand('copy'); } catch (_) { /* Show fallback below. */ }
-        field.remove();
-      }
-      translate(success, copied ? 'copySuccess' : 'copyFailed');
-      success.style.display = 'block';
-      translate(copy, copied ? 'copyDone' : 'copyLink');
-      setTimeout(() => {
-        success.style.display = 'none';
-        translate(copy, 'copyLink');
-      }, 3000);
-    });
-    return; // Do not download the AR stack on the browser fallback screen.
-  }
-
   let helpers, loadAssets, preparation, runtime, scene, starting = false, reload = false;
   const fail = error => {
     console.error('Whaley startup:', error);
@@ -208,7 +177,7 @@
       const assetsPromise = loadAssets();
       const dependenciesPromise = (async () => {
         await helpers.loadScript('https://aframe.io/releases/1.7.0/aframe.min.js', () => Boolean(window.AFRAME));
-        await helpers.loadScript('https://cdn.jsdelivr.net/gh/BillyPung/mind-ar-js/mindar-image-aframe.prod.js',
+        await helpers.loadScript('https://cdn.jsdelivr.net/gh/BillyPung/mind-ar-js@8d19153/mindar-image-aframe.prod.js',
           () => Boolean(window.AFRAME.components['mindar-image']));
       })();
       const modulePromise = helpers.withTimeout(import('./ar.js'), 30000,

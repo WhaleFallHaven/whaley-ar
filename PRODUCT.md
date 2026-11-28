@@ -22,7 +22,7 @@ The card is a physical keepsake from Whalefall Haven events, and Whaley lives on
 
 - Opened from a link on a phone's mobile browser, usually in a busy convention or event setting. The camera starts only after the user taps Start.
 - Both sides of the recognition card are tracked. In-page previews of the card help users find what to scan.
-- iOS WeChat's in-app browser can't run the AR. Users there get a "Browser Incompatible" screen recommending Chrome, Firefox, or Edge, with a Copy Link action.
+- Works across mobile browsers including iOS Safari and iOS WeChat's in-app browser (via the patched BillyPung MindAR fork).
 - The interaction loop: scan, then the found / ready hints, then tap Whaley or "Say hello", then the greeting animation, then idle.
 
 ## Capabilities and Constraints
@@ -30,7 +30,7 @@ The card is a physical keepsake from Whalefall Haven events, and Whaley lives on
 - A static site with no build step. `index.html` plus `assets/` (JS modules, CSS, Spine assets, MindAR targets). It runs on any static HTTPS host or localhost, since the camera needs a secure context.
 - The runtime loads from CDNs:
   - A-Frame 1.7.0
-  - MindAR image tracking, from the BillyPung fork
+  - MindAR image tracking, from the BillyPung fork (`@8d19153`, with iOS Safari / WeChat playback fixes)
   - three 0.181.0
   - spine-threejs 4.2.95
 - The AR target is `assets/targets/whaley-target-bothsides.mind`, holding 4 compiled targets: classic card front/back (indices 0 and 1) and v4 cube card front/back (indices 2 and 3). Back-side targets (`data-mirror="true"`) mirror the Spine character.

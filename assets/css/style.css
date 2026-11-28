@@ -376,55 +376,6 @@ hgroup { margin: 0; }
 }
 
 /* ============================================================
-   SAFARI / WECHAT WARNING
-   ============================================================ */
-#safari-warning h2 {
-  color: var(--color-error);
-  font-size: 13px;
-  font-weight: 400;
-  letter-spacing: 0.06em;
-  margin: 0 0 12px;
-}
-#safari-warning p {
-  color: var(--color-text-secondary);
-  font-size: 12px;
-  margin: 0 0 8px;
-  font-weight: 300;
-  line-height: 1.6;
-}
-#safari-warning strong {
-  display: block;
-  color: var(--color-text-primary);
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  font-size: 12px;
-  margin: 0 0 24px;
-}
-#copy-link-button {
-  appearance: none;
-  background: transparent;
-  border: 1px solid var(--color-whale);
-  color: var(--color-whale);
-  padding: 14px 32px;
-  font-family: var(--f-body);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  border-radius: 40px;
-  cursor: pointer;
-  min-width: 180px;
-  min-height: 44px;
-  transition: background 0.3s, color 0.3s;
-}
-#copy-link-button:hover { background: rgba(92, 184, 212, 0.1); }
-#copy-success {
-  color: var(--color-glow);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  margin: 14px 0 0;
-  font-weight: 300;
-}
-
-/* ============================================================
    COPYRIGHT DRAWER — keyboard-reachable button, grid-row animation
    ============================================================ */
 #copyright-drawer {

@@ -45,7 +45,7 @@ async function openPage(t, options = {}) {
   if (process.env.WHALEY_DEPENDENCY_CACHE) {
     for (const [pattern, file] of [
       ['https://aframe.io/releases/1.7.0/aframe.min.js', 'aframe.js'],
-      ['https://cdn.jsdelivr.net/gh/BillyPung/mind-ar-js/mindar-image-aframe.prod.js', 'mindar.js'],
+      ['https://cdn.jsdelivr.net/gh/BillyPung/mind-ar-js@8d19153/mindar-image-aframe.prod.js', 'mindar.js'],
       ['https://unpkg.com/@esotericsoftware/spine-threejs@4.2.95/dist/esm/spine-threejs.min.mjs', 'spine.mjs'],
     ]) {
       await page.route(pattern, route => route.fulfill({ path: path.join(process.env.WHALEY_DEPENDENCY_CACHE, file), contentType: 'text/javascript' }));
@@ -69,14 +69,15 @@ async function capture(page, name) {
   await page.screenshot({ path: path.join(process.env.WHALEY_SCREENSHOTS, name + '.png') });
 }
 
-test('shell and browser fallback work without AR or font CDNs', async t => {
+test('shell works without AR or font CDNs, including in iOS WeChat', async t => {
   const page = await openPage(t, { userAgent: 'Mozilla/5.0 (iPhone) MicroMessenger' });
   const arRequests = [];
   page.on('request', request => { if (/aframe|mindar|spine|Whaley\./.test(request.url())) arRequests.push(request.url()); });
   await page.goto(base);
-  await page.locator('#safari-warning').waitFor({ state: 'visible' });
+  await page.locator('#start-button').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#start-button').isDisabled(), false);
   await page.getByRole('button', { name: '切换到中文' }).click();
-  assert.equal(await page.locator('#copy-link-button').innerText(), '复制链接');
+  assert.equal(await page.locator('#start-button').innerText(), '开始体验');
   await page.locator('#copyright-tab').click();
   assert.equal(await page.locator('#copyright-tab').getAttribute('aria-expanded'), 'true');
   assert.equal(await page.locator('a-scene').count(), 0);

@@ -97,15 +97,6 @@
 
     <p id="main-instruction" data-i18n="instruction"></p>
 
-    <!-- Safari / WeChat Warning -->
-    <div id="safari-warning" style="display: none;">
-      <h2 data-i18n="safariTitle"></h2>
-      <p  data-i18n="safariDesc"></p>
-      <p><strong data-i18n="safariBrowsers"></strong></p>
-      <button id="copy-link-button" data-i18n="copyLink"></button>
-      <p id="copy-success" style="display: none;" data-i18n="copySuccess"></p>
-    </div>
-
     <!-- Normal interface -->
     <div id="normal-interface">
       <!--
@@ -217,7 +208,7 @@
 <template id="ar-scene-template">
 <a-scene mindar-image="imageTargetSrc: ./assets/targets/whaley-target-bothsides.mind;
             maxTrack: 1; filterMinCF: 0.0001; filterBeta: 0.01; warmupTolerance: 3; autoStart: false; uiLoading: no; uiError: no; uiScanning: no;"
-         color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights"
+         color-space="sRGB" renderer="colorManagement: true; alpha: true;"
          xr-mode-ui="enabled: false" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
 
     <a-camera position="0 0 0" look-controls="enabled: false"

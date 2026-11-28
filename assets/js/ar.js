@@ -201,7 +201,7 @@ export async function createExperience(scene, assets, onError = () => {}, onTrac
       poisoned = true;
       return startupError('errArReload', true);
     }
-    const error = event.detail?.error;
+    const error = event.detail?.cause || event.detail?.error;
     if (error?.name === 'NotAllowedError') return startupError('errCameraDenied', false, 'errCameraDeniedHint');
     if (error?.name === 'NotFoundError') return startupError('errCameraNotFound', false, 'errCameraNotFoundHint');
     return startupError('errArGeneric');
