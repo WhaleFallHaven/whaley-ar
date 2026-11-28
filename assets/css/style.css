@@ -260,6 +260,7 @@ hgroup { margin: 0; }
   margin: 0 0 28px;
   font-weight: 300;
   letter-spacing: 0.02em;
+  text-wrap: balance;
 }
 
 /* ============================================================
@@ -461,6 +462,7 @@ hgroup { margin: 0; }
   font-size: 0.875rem;
   line-height: 1.6;
   margin: 16px 0 0;
+  text-wrap: balance;
 }
 .card-guide { margin-top: 4px; }
 .card-guide summary {

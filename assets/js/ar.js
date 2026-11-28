@@ -2,7 +2,7 @@ import * as spine from 'spine-threejs';
 import { decodeTexture, startupError } from './startup.js';
 
 // Construct once. Camera retries reuse these decoded assets and this mesh.
-export async function createExperience(scene, assets, onError = () => {}, onTracking = () => {}) {
+export async function createExperience(scene, assets, onError = () => {}, onTracking = () => {}, onVideoBlocked = () => {}) {
   const THREE = window.AFRAME.THREE;
   const arSystem = scene.systems['mindar-image-system'];
   let atlas, skeletonMesh;
@@ -179,6 +179,7 @@ export async function createExperience(scene, assets, onError = () => {}, onTrac
   function cleanup() {
     session++;
     started = false;
+    onVideoBlocked(false);
     visible.fill(false);
     selectTarget();
     targets.forEach(target => { target.object3D.visible = false; });
@@ -206,9 +207,17 @@ export async function createExperience(scene, assets, onError = () => {}, onTrac
     if (error?.name === 'NotFoundError') return startupError('errCameraNotFound', false, 'errCameraNotFoundHint');
     return startupError('errArGeneric');
   }
+  // MindAR @8d19153 emits arVideoPlayBlocked when iOS Low Power Mode pauses
+  // autoplay and arms a tap-to-resume handler; surface a clear prompt until playback resumes.
+  scene.addEventListener('arVideoPlayBlocked', () => {
+    if (poisoned) return;
+    onVideoBlocked(true);
+    arSystem.video?.addEventListener('playing', () => onVideoBlocked(false), { once: true });
+  });
   // A late event from a timed-out, uncancellable vendor operation must never
   // hide the error screen or keep a late-acquired camera stream alive.
   scene.addEventListener('arReady', () => {
+    onVideoBlocked(false);
     // Let MindAR finish the synchronous work following its emit before disposal.
     if (poisoned) queueMicrotask(cleanup);
   });

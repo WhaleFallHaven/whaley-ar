@@ -201,7 +201,11 @@
       }
       await helpers.waitForScene(scene);
       if (!scene.systems['mindar-image-system']) throw helpers.startupError('errRuntimeReload', true);
-      try { runtime = await ar.createExperience(scene, assets, fail, trackingChanged); }
+      const onVideoBlocked = blocked => {
+        if (!starting) return;
+        setStage(blocked ? 'videoPlayBlocked' : 'arLoading', 3, 3);
+      };
+      try { runtime = await ar.createExperience(scene, assets, fail, trackingChanged, onVideoBlocked); }
       catch (error) {
         // A successful HTTP response can still contain a corrupt image/atlas.
         // Do not make Retry reuse bytes that failed decoding or model validation.

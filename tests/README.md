@@ -14,11 +14,11 @@ node --test tests/browser-startup.cjs
 ```
 
 They start their own local server, use the real A-Frame/MindAR/Spine versions,
-and use a simulated camera. They cover blocked dependencies, browser fallback,
-asset warmup, permission denial/retry, failed downloads, late camera permission,
-and tracking initialization failures. Network access to the dependency CDNs is
-required. Physical card tracking and mobile-browser behavior still need device
-testing.
+and use a simulated camera. They cover blocked dependencies, iOS WeChat shell
+rendering, opt-in asset loading, permission denial/retry, failed downloads, late
+camera permission, and tracking initialization failures. Network access to the
+dependency CDNs is required. Physical card tracking and mobile-browser behavior
+still need device testing.
 
 UX checks also cover the card guide, translated tracking hints, keyboard
 greetings, animation delta limits, camera release and re-entry, hidden-region
