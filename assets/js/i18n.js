@@ -55,16 +55,25 @@
       cameraFirstHint:       '首次体验请在弹出提示时点击「允许」开启摄像头',
       cardGuide:             '看看支持哪些卡片',
       cardV4:                '新版方块鲸鲸卡片',
+      cardV4Label:           '新版方块卡',
       cardClassic:           '经典款鲸鲸卡片',
+      cardClassicLabel:      '经典卡',
       cardPreviewNote:       '新旧两款卡片的正反面都可以扫描。',
+      cardStripNote:         '正反面均可扫描',
       arControls:            'AR 控制',
+      arStatusSearching:     '正在扫描鲸鲸卡片',
+      arStatusFound:         '已找到鲸鲸',
+      arStatusReady:         '鲸鲸已就绪，可轻点画面或点击「戳一下鲸鲸」',
+      arStatusGreeting:      '正在播放鲸鲸动画',
       exitAr:                '退出 AR',
       peekCards:             '查看可扫描卡片',
       hideCards:             '收起卡片预览',
       greetWhaley:           '戳一下鲸鲸',
       cameraStopped:         '摄像头已关闭，随时可以再次开始',
+      startupCancelled:      '已取消加载，随时可以再次开始',
       btnReady:              '开始体验',
       btnLoading:            '加载中…',
+      btnCancel:             '取消',
       btnRetry:              '重试',
       btnReload:             '重新加载',
       runtimeLoading:        '正在准备 AR 与鲸鲸（1/3）…',
@@ -83,14 +92,16 @@
       errSecureContext:      '摄像头 AR 需要 HTTPS 安全连接，请使用正式链接打开。',
       errUnsupportedCamera:  '当前浏览器不支持调用摄像头，请换用 Safari、Chrome 或 Edge 打开。',
       errCameraDenied:       '摄像头权限被拒绝。',
-      errCameraDeniedHint:   '请点地址栏的锁形或「AA」图标，或在手机系统设置中允许当前应用使用相机，再点重试。',
+      errCameraDeniedHint:   '请在地址栏（锁形/「AA」图标）、微信权限设置或手机系统设置中允许使用相机，再点重试。',
       errCameraNotFound:     '未找到可用的摄像头设备。',
       errCameraNotFoundHint: '请确认设备带有摄像头，且未被其他应用占用。',
       errSpine:              '鲸鲸动画未能准备就绪，请点重试。',
       errArGeneric:          '未能开启摄像头，请检查摄像头权限后点重试。',
       copyright:             '© 鲸鲸工作室 · 关于《鲸落港》',
       copyrightLine1:        '鲸落港 · Whalefall Haven',
-      copyrightLine2:        '© 鲸鲸工作室 Whaley Studio · 美术 Tworain · 程序 Billiton',
+      creditStudio:          '© 鲸鲸工作室 Whaley Studio',
+      creditArt:             '美术 Tworain',
+      creditDev:             '程序 Billiton',
       steamTitle:            '在 Steam 查看《鲸落港》',
       steamDesc:             '了解游戏详情或加入愿望单',
       heyboxTitle:           '在小黑盒查看《鲸落港》',
@@ -107,16 +118,25 @@
       cameraFirstHint:       'First time? Tap Allow when asked for camera access',
       cardGuide:             'Which cards work?',
       cardV4:                'New Whaley cube card',
+      cardV4Label:           'New Cube Card',
       cardClassic:           'Classic Whaley card',
+      cardClassicLabel:      'Classic Card',
       cardPreviewNote:       'Both sides of the new and classic Whaley cards can be scanned.',
+      cardStripNote:         'Both sides work',
       arControls:            'AR controls',
+      arStatusSearching:     'Scanning for your Whaley card',
+      arStatusFound:         'Whaley found',
+      arStatusReady:         'Whaley is ready — tap Whaley or press Poke Whaley',
+      arStatusGreeting:      'Playing Whaley animation',
       exitAr:                'Exit AR',
       peekCards:             'View scannable cards',
       hideCards:             'Hide cards',
       greetWhaley:           'Poke Whaley',
       cameraStopped:         'Camera off. Tap Start anytime.',
+      startupCancelled:      'Cancelled. Tap Start anytime.',
       btnReady:              'Start',
       btnLoading:            'Loading…',
+      btnCancel:             'Cancel',
       btnRetry:              'Retry',
       btnReload:             'Reload',
       runtimeLoading:        'Downloading AR & Whaley (1/3)…',
@@ -135,14 +155,16 @@
       errSecureContext:      'Camera AR requires a secure HTTPS link. Open the official link to continue.',
       errUnsupportedCamera:  'This browser cannot access the camera. Try opening in Safari, Chrome, or Edge.',
       errCameraDenied:       'Camera permission was denied.',
-      errCameraDeniedHint:   'Allow Camera access from your browser’s address bar or device Settings, then tap Retry.',
+      errCameraDeniedHint:   'Allow Camera access in your browser bar, in-app permissions, or device Settings, then tap Retry.',
       errCameraNotFound:     'No camera device found.',
       errCameraNotFoundHint: 'Make sure your device has a working camera and no other app is using it.',
       errSpine:              'Whaley could not wake up right now. Tap Retry.',
       errArGeneric:          'Could not start the camera. Check camera permissions and tap Retry.',
       copyright:             '© Whaley Studio · About Whalefall Haven',
       copyrightLine1:        'Whalefall Haven · 鲸落港',
-      copyrightLine2:        '© Whaley Studio · Art: Tworain · Dev: Billiton',
+      creditStudio:          '© Whaley Studio',
+      creditArt:             'Art: Tworain',
+      creditDev:             'Dev: Billiton',
       steamTitle:            'Whalefall Haven on Steam',
       steamDesc:             'View game details or add to your wishlist',
       heyboxTitle:           'Whalefall Haven on Heybox (小黑盒)',
@@ -179,14 +201,9 @@
   }
 
   function applyToDOM() {
-    // data-i18n → textContent
+    // data-i18n → textContent (safe DOM text sink; never innerHTML)
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       el.textContent = t(el.getAttribute('data-i18n'));
-    });
-
-    // data-i18n-html → innerHTML (for markup inside strings)
-    document.querySelectorAll('[data-i18n-html]').forEach(function (el) {
-      el.innerHTML = t(el.getAttribute('data-i18n-html'));
     });
 
     document.querySelectorAll('[data-i18n-alt]').forEach(function (el) {
@@ -194,6 +211,11 @@
     });
     document.querySelectorAll('[data-i18n-label]').forEach(function (el) {
       el.setAttribute('aria-label', t(el.dataset.i18nLabel));
+    });
+
+    // Keep sibling-script subtitle lang aligned with the opposite script
+    document.querySelectorAll('[data-i18n-lang-alt]').forEach(function (el) {
+      el.setAttribute('lang', _lang === 'zh' ? 'en' : 'zh-CN');
     });
 
     // Sync html[lang] and document.title so screen readers and browser tabs stay aligned
@@ -241,12 +263,28 @@
     // role="group" + aria-label makes the switcher announced as a unit
     sw.setAttribute('role', 'group');
     sw.setAttribute('aria-label', 'Language / 语言');
-    sw.innerHTML =
-      '<button class="lang-btn" data-lang="zh" ' +
-        'aria-label="切换到中文" aria-pressed="false">中</button>' +
-      '<span class="lang-sep" aria-hidden="true"></span>' +
-      '<button class="lang-btn" data-lang="en" ' +
-        'aria-label="Switch to English" aria-pressed="false">EN</button>';
+
+    function makeLangBtn(code, text, label, langTag) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'lang-btn';
+      btn.dataset.lang = code;
+      btn.setAttribute('lang', langTag);
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('aria-pressed', 'false');
+      btn.textContent = text;
+      return btn;
+    }
+
+    var sep = document.createElement('span');
+    sep.className = 'lang-sep';
+    sep.setAttribute('aria-hidden', 'true');
+
+    sw.append(
+      makeLangBtn('zh', '中', '切换到中文', 'zh-CN'),
+      sep,
+      makeLangBtn('en', 'EN', 'Switch to English', 'en')
+    );
 
     sw.addEventListener('click', function (e) {
       var btn = e.target.closest('.lang-btn');

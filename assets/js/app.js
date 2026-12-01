@@ -10,18 +10,19 @@
   const button = document.getElementById('start-button');
   const loading = document.getElementById('loading-indicator');
   const progress = document.getElementById('loading-progress');
-  const progressFill = progress.querySelector('.load-fill');
-  const stage = loading.querySelector('p');
+  const stage = document.getElementById('loading-stage');
+  const cancelStartButton = document.getElementById('cancel-start');
   const errorBox = document.getElementById('error-message');
   const errorTitle = document.getElementById('error-title');
   const errorHint = document.getElementById('error-hint');
   const cameraNote = document.querySelector('.camera-note');
   const hud = document.getElementById('ar-hud');
+  const arStatus = document.getElementById('ar-status');
   const exitButton = document.getElementById('exit-ar');
   const cardPeekButton = document.getElementById('ar-card-peek');
   const cardStrip = document.getElementById('ar-card-strip');
   const greetButton = document.getElementById('greet-whaley');
-  let inAR = false, lostTimer;
+  let inAR = false, lostTimer, arTrackingState = '', startToken = 0;
   const CAMERA_SEEN_KEY = 'whaley-camera-granted';
   let isFirstCamera = true;
   try { isFirstCamera = localStorage.getItem(CAMERA_SEEN_KEY) !== '1'; } catch (_) {}
@@ -55,10 +56,10 @@
   };
   const setStage = (key, step = 1, total = 3) => {
     translate(stage, key);
-    progress.setAttribute('aria-valuemax', String(total));
-    progress.setAttribute('aria-valuenow', String(step));
-    progressFill.style.width = `${Math.round((step / total) * 100)}%`;
+    progress.max = total;
+    progress.value = step;
     loading.hidden = false;
+    cancelStartButton.hidden = false;
   };
   const clearError = () => {
     normalInterface.classList.remove('has-error');
@@ -82,6 +83,10 @@
     tab.setAttribute('aria-expanded', String(open));
     drawerContent.inert = !open;
     drawerContent.setAttribute('aria-hidden', String(!open));
+    // Keep background views non-interactive while the bottom sheet overlays them.
+    const activeBackdropTarget = inAR ? hud : overlay;
+    activeBackdropTarget.inert = open;
+    activeBackdropTarget.setAttribute('aria-hidden', String(open));
   }
   tab.addEventListener('click', () => toggleDrawer(!drawer.classList.contains('expanded')));
   drawerBackdrop.addEventListener('click', () => toggleDrawer(false));
@@ -90,6 +95,8 @@
     if (drawer.classList.contains('expanded')) {
       toggleDrawer(false);
       tab.focus();
+    } else if (starting) {
+      cancelStartup();
     } else if (inAR) {
       if (!cardStrip.hidden) {
         toggleCardPeek(false);
@@ -106,9 +113,15 @@
   }).observe(tab);
   if (mascot) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let pokeTimer;
     mascot.addEventListener('click', () => {
       overlay.classList.remove('is-resting');
-      if (reducedMotion.matches) return;
+      if (reducedMotion.matches) {
+        clearTimeout(pokeTimer);
+        mascot.classList.add('is-poked');
+        pokeTimer = setTimeout(() => mascot.classList.remove('is-poked'), 420);
+        return;
+      }
       mascot.classList.remove('is-waving');
       void mascot.offsetWidth;
       mascot.classList.add('is-waving');
@@ -140,19 +153,31 @@
   }
   cardPeekButton.addEventListener('click', () => toggleCardPeek(cardStrip.hidden));
 
+  const AR_STATUS_KEYS = {
+    searching: 'arStatusSearching',
+    found: 'arStatusFound',
+    ready: 'arStatusReady',
+    greeting: 'arStatusGreeting',
+  };
+  function setTrackingState(state) {
+    if (arTrackingState === state) return;
+    arTrackingState = state;
+    hud.dataset.tracking = state;
+    if (arStatus && AR_STATUS_KEYS[state]) translate(arStatus, AR_STATUS_KEYS[state]);
+  }
   function trackingChanged({ visible, interactive, greeting }) {
     clearTimeout(lostTimer);
     greetButton.disabled = !interactive;
     greetButton.setAttribute('aria-disabled', String(!interactive));
     greetButton.setAttribute('aria-busy', String(greeting));
-    greetButton.hidden = !visible;
+    greetButton.hidden = !(visible && (interactive || greeting));
     cardPeekButton.hidden = visible;
     if (visible) {
       toggleCardPeek(false);
-      hud.dataset.tracking = greeting ? 'greeting' : interactive ? 'ready' : 'found';
+      setTrackingState(greeting ? 'greeting' : interactive ? 'ready' : 'found');
     } else {
       // Small tracking flickers should not immediately flash the scan reticle back on.
-      lostTimer = setTimeout(() => { hud.dataset.tracking = 'searching'; }, 650);
+      lostTimer = setTimeout(() => setTrackingState('searching'), 650);
     }
   }
   function showAR(active, focus = true) {
@@ -201,9 +226,23 @@
     normalInterface.classList.add('has-error');
     errorBox.hidden = false;
     loading.hidden = true;
+    cancelStartButton.hidden = true;
     setButton(reload ? 'btnReload' : 'btnRetry', false, reload ? 'reload' : 'retry');
     showAR(false, inAR);
   };
+
+  function cancelStartup() {
+    if (!starting) return;
+    startToken++;
+    starting = false;
+    loading.hidden = true;
+    cancelStartButton.hidden = true;
+    clearError();
+    translate(cameraNote, 'startupCancelled');
+    setButton('btnReady', false);
+    button.focus({ preventScroll: true });
+  }
+  cancelStartButton.addEventListener('click', cancelStartup);
 
   async function prepare() {
     if (runtime) return runtime;
@@ -215,7 +254,7 @@
       let timer;
       try {
         helpers = helpers || await Promise.race([
-          import('./startup.js?v=3'),
+          import('./startup.js?v=4'),
           new Promise((_, reject) => {
             timer = setTimeout(() => reject(makeError('errRuntimeTimeout', true)), 30000);
           }),
@@ -225,7 +264,7 @@
       } finally { clearTimeout(timer); }
       loadAssets = loadAssets || helpers.createAssetLoader();
       const assetsPromise = loadAssets();
-      const modulePromise = helpers.withTimeout(import('./ar.js?v=3'), 30000,
+      const modulePromise = helpers.withTimeout(import('./ar.js?v=4'), 30000,
         helpers.startupError('errRuntimeTimeout', true)).catch(error => {
           throw error.key ? error : helpers.startupError('errRuntimeReload', true);
         });
@@ -238,7 +277,7 @@
       }
       const ar = results[0].value;
       const assets = results[1].value;
-      setStage('modelPreparing', 2, 3);
+      if (starting) setStage('modelPreparing', 2, 3);
       const onVideoBlocked = blocked => {
         if (!starting) return;
         setStage(blocked ? 'videoPlayBlocked' : (isFirstCamera ? 'arLoadingFirst' : 'arLoading'), 3, 3);
@@ -267,6 +306,7 @@
       fail(makeError('errUnsupportedCamera'));
       return;
     }
+    const token = ++startToken;
     starting = true;
     overlay.classList.remove('is-resting');
     clearError();
@@ -274,14 +314,25 @@
     setButton('btnLoading', true);
     try {
       const experience = await prepare();
+      if (token !== startToken) return;
       setStage(isFirstCamera ? 'arLoadingFirst' : 'arLoading', 3, 3);
       await experience.start();
+      if (token !== startToken) {
+        experience.stop();
+        return;
+      }
       markCameraGranted();
       loading.hidden = true;
-      hud.dataset.tracking = 'searching';
+      cancelStartButton.hidden = true;
+      arTrackingState = '';
+      setTrackingState('searching');
       showAR(true);
-    } catch (error) { fail(error); }
-    finally { starting = false; }
+    } catch (error) {
+      if (token !== startToken) return;
+      fail(error);
+    } finally {
+      if (token === startToken) starting = false;
+    }
   });
 
   greetButton.addEventListener('click', () => runtime?.greet());
