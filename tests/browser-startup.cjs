@@ -155,7 +155,7 @@ test('a failed texture is retryable and completed sibling assets are reused', as
   page.on('request', request => {
     if (/\/assets\/(spine|targets)\//.test(request.url())) counts[request.url()] = (counts[request.url()] || 0) + 1;
   });
-  await page.route('**/assets/spine/Whaley.png', async route => {
+  await page.route('**/assets/spine/Whaley.png*', async route => {
     if (!failed) {
       failed = true;
       // Allow the three smaller successful responses to complete first.
@@ -171,7 +171,7 @@ test('a failed texture is retryable and completed sibling assets are reused', as
   assert.equal(await page.locator('#start-button').innerText(), 'Retry');
   await page.locator('#start-button').click();
   await cameraReady(page);
-  for (const [url, count] of Object.entries(counts)) assert.equal(count, url.endsWith('.png') ? 2 : 1);
+  for (const [url, count] of Object.entries(counts)) assert.equal(count, /\.png(\?|$)/.test(url) ? 2 : 1);
 });
 
 test('a failed Spine module leaves a translated, actionable shell', async t => {
@@ -191,7 +191,7 @@ test('a failed Spine module leaves a translated, actionable shell', async t => {
 test('a corrupt successful texture response is discarded on Retry', async t => {
   const page = await openPage(t);
   let requests = 0;
-  await page.route('**/assets/spine/Whaley.png', route => {
+  await page.route('**/assets/spine/Whaley.png*', route => {
     requests++;
     return requests === 1 ? route.fulfill({ status: 200, contentType: 'image/png', body: 'not an image' }) : route.continue();
   });

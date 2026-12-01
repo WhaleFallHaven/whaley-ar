@@ -1,11 +1,16 @@
-# Whaley AR — Caddyfile for VPS hosting (auto-HTTPS, HTTP/3, zstd + gzip including .mind)
-# Replace ar.example.com with your domain and /var/www/whaley-ar with your checkout path.
+# Whaley AR — Caddyfile for VPS hosting (auto-HTTPS, HTTP/3, precompressed + zstd/gzip)
+# Replace ar.example.com with your domain.
+# Deploy ONLY `index.html`, `sw.js`, and `assets/` into /var/www/whaley-ar
+# (never point `root` at a raw git checkout with tests/, scripts/, or source PNGs).
 
 ar.example.com {
     root * /var/www/whaley-ar
-    file_server
 
-    # Caddy encodes zstd + gzip automatically; explicitly include .mind binary targets
+    # Prefer pre-compressed .zst/.br/.gz siblings (0 CPU) with dynamic fallback
+    file_server {
+        precompressed zstd br gzip
+    }
+
     encode {
         zstd
         gzip 6
