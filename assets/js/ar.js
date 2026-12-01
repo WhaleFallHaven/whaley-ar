@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import * as spine from 'spine-threejs';
 import { Controller } from 'mindar-image';
-import { decodeTexture, startupError } from './startup.js?v=5';
+import { decodeTexture, startupError } from './startup.js?v=6';
 import {
   attachAndStartVideo,
   createCameraVideo,
   requestCameraStream,
   stopCameraVideo,
-} from './video-helper.js?v=5';
+} from './video-helper.js?v=6';
 
 const TARGET_SPECS = [
   { index: 0, mirror: false }, // classic front
@@ -298,11 +298,14 @@ export async function createExperience(container, assets, onError = () => {}, on
   function mapError(error) {
     if (controller) {
       poisoned = true;
-      return startupError('errArReload', true);
+      return startupError('errArReload', true, '', error);
     }
-    if (error?.name === 'NotAllowedError') return startupError('errCameraDenied', false, 'errCameraDeniedHint');
-    if (error?.name === 'NotFoundError') return startupError('errCameraNotFound', false, 'errCameraNotFoundHint');
-    return startupError('errArGeneric');
+    if (error?.name === 'NotAllowedError') return startupError('errCameraDenied', false, 'errCameraDeniedHint', error);
+    if (error?.name === 'NotFoundError') return startupError('errCameraNotFound', false, 'errCameraNotFoundHint', error);
+    if (error?.name === 'NotReadableError' || error?.name === 'AbortError') {
+      return startupError('errCameraBusy', false, 'errCameraBusyHint', error);
+    }
+    return startupError('errArGeneric', false, '', error);
   }
 
   function start(timeout = 45000) {
