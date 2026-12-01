@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import * as spine from 'spine-threejs';
 import { Controller } from 'mindar-image';
-import { decodeTexture, startupError } from './startup.js?v=6';
+import { decodeTexture, startupError } from './startup.js?v=7';
 import {
   attachAndStartVideo,
   createCameraVideo,
   requestCameraStream,
   stopCameraVideo,
-} from './video-helper.js?v=6';
+} from './video-helper.js?v=7';
 
 const TARGET_SPECS = [
   { index: 0, mirror: false }, // classic front
@@ -49,7 +49,9 @@ export async function createExperience(container, assets, onError = () => {}, on
         blendDst: THREE.OneMinusSrcAlphaFactor,
       }),
     });
-    skeletonMesh.position.set(0, 0, -0.5);
+    // Sit flush on the card plane (tiny +Z avoids parallax floating & rotational wobble).
+    skeletonMesh.position.set(0, 0, 0.01);
+    skeletonMesh.frustumCulled = false;
     // Enable Spine automatic frame blending (crossfade) between animation clips.
     skeletonMesh.state.data.defaultMix = 0.2;
   } catch (error) {
@@ -74,7 +76,18 @@ export async function createExperience(container, assets, onError = () => {}, on
     group.matrixAutoUpdate = false;
     group.matrix.copy(INVISIBLE_MATRIX);
     scene.add(group);
-    return { ...spec, group, postMatrix: null };
+    return {
+      ...spec,
+      group,
+      postMatrix: null,
+      poseReady: false,
+      curPos: new THREE.Vector3(),
+      curQuat: new THREE.Quaternion(),
+      curScale: new THREE.Vector3(),
+      rawPos: new THREE.Vector3(),
+      rawQuat: new THREE.Quaternion(),
+      rawScale: new THREE.Vector3(),
+    };
   });
 
   // MindAR consumes the already-downloaded target blob, avoiding a network wait
@@ -156,8 +169,30 @@ export async function createExperience(container, assets, onError = () => {}, on
     anchor.group.visible = isFound;
     if (isFound && worldMatrix && anchor.postMatrix) {
       tempMatrix.fromArray(worldMatrix).multiply(anchor.postMatrix);
-      anchor.group.matrix.copy(tempMatrix);
+      tempMatrix.decompose(anchor.rawPos, anchor.rawQuat, anchor.rawScale);
+      if (!anchor.poseReady) {
+        anchor.curPos.copy(anchor.rawPos);
+        anchor.curQuat.copy(anchor.rawQuat);
+        anchor.curScale.copy(anchor.rawScale);
+        anchor.poseReady = true;
+      } else {
+        // Adaptive pose smoothing + stationary deadzone: hold steady on a still card,
+        // track smoothly when the user deliberately moves the card or phone.
+        const markerUnit = Math.max(anchor.rawScale.x, 1);
+        const relPos = anchor.curPos.distanceTo(anchor.rawPos) / markerUnit;
+        const rotDelta = anchor.curQuat.angleTo(anchor.rawQuat);
+        const scaleDelta = Math.abs(anchor.curScale.x - anchor.rawScale.x) / markerUnit;
+        const motion = Math.max(relPos * 12, rotDelta * 4, scaleDelta * 8);
+        const alpha = (relPos < 0.005 && rotDelta < 0.01 && scaleDelta < 0.005)
+          ? 0.06
+          : Math.min(0.65, Math.max(0.16, motion));
+        anchor.curPos.lerp(anchor.rawPos, alpha);
+        anchor.curQuat.slerp(anchor.rawQuat, alpha);
+        anchor.curScale.lerp(anchor.rawScale, alpha);
+      }
+      anchor.group.matrix.compose(anchor.curPos, anchor.curQuat, anchor.curScale);
     } else if (!isFound) {
+      anchor.poseReady = false;
       anchor.group.matrix.copy(INVISIBLE_MATRIX);
     }
     if (visible[index] !== isFound) {
@@ -216,6 +251,7 @@ export async function createExperience(container, assets, onError = () => {}, on
     if (!started || activeTarget === null) return;
     if (!reducedMotion.matches || greeting) {
       skeletonMesh.update(Math.min(Math.max(deltaMs || 0, 0), 50) / 1000);
+      skeletonMesh.traverse(child => { child.frustumCulled = false; });
     }
   };
 
@@ -280,6 +316,7 @@ export async function createExperience(container, assets, onError = () => {}, on
     lastFrameTime = 0;
     visible.fill(false);
     anchors.forEach(anchor => {
+      anchor.poseReady = false;
       anchor.group.visible = false;
       anchor.group.matrix.copy(INVISIBLE_MATRIX);
     });
@@ -359,9 +396,10 @@ export async function createExperience(container, assets, onError = () => {}, on
             inputWidth: localVideo.videoWidth,
             inputHeight: localVideo.videoHeight,
             maxTrack: 1,
-            filterMinCF: 0.0001,
-            filterBeta: 0.01,
-            warmupTolerance: 3,
+            filterMinCF: 0.00005,
+            filterBeta: 0.0005,
+            warmupTolerance: 4,
+            missTolerance: 8,
             onUpdate: data => {
               if (!started || currentSession !== session || data.type !== 'updateMatrix') return;
               setTargetVisible(data.targetIndex, data.worldMatrix !== null, data.worldMatrix);

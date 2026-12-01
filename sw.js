@@ -12,7 +12,7 @@
  */
 
 const CACHE_PREFIX = 'whaley-ar-';
-const CACHE_NAME = 'whaley-ar-v1';
+const CACHE_NAME = 'whaley-ar-v2';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

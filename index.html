@@ -36,10 +36,10 @@
   <link rel="preload" href="./assets/fonts/lxgw-wenkai-regular.woff2" as="font" type="font/woff2" crossorigin />
 
   <!-- The page shell initializes without waiting for any AR dependency. -->
-  <script defer src="./assets/js/i18n.js?v=6"></script>
-  <script defer src="./assets/js/app.js?v=6"></script>
+  <script defer src="./assets/js/i18n.js?v=7"></script>
+  <script defer src="./assets/js/app.js?v=7"></script>
 
-  <link rel="stylesheet" href="./assets/css/style.css?v=6" />
+  <link rel="stylesheet" href="./assets/css/style.css?v=7" />
   <title>鲸落港 · 鲸鲸 AR</title>
 
   <!-- Single-origin vendored AR runtime — loaded by app.js only after the user taps Start. -->
@@ -147,18 +147,21 @@
 
       <p class="camera-note" data-i18n="cameraHint">点击开始后才会开启摄像头</p>
       <details id="card-guide" class="card-guide">
-        <summary data-i18n="cardGuide">看看支持哪些卡片</summary>
+        <summary>
+          <span data-i18n="cardGuide">看看支持哪些卡片</span>
+          <svg class="guide-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+            <path d="M6 4L10 8L6 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </summary>
         <div class="card-previews">
-          <figure class="card-figure">
+          <div class="card-frame">
             <img data-src="./assets/targets/card-preview-2.png" width="256" height="256"
                  data-i18n-alt="cardV4" alt="新版方块鲸鲸卡片" />
-            <figcaption data-i18n="cardV4Label">新版方块卡</figcaption>
-          </figure>
-          <figure class="card-figure">
+          </div>
+          <div class="card-frame">
             <img data-src="./assets/targets/card-preview-0.png" width="256" height="366"
                  data-i18n-alt="cardClassic" alt="经典款鲸鲸卡片" />
-            <figcaption data-i18n="cardClassicLabel">经典卡</figcaption>
-          </figure>
+          </div>
         </div>
         <p data-i18n="cardPreviewNote">新旧两款卡片的正反面都可以扫描。</p>
       </details>
@@ -185,16 +188,14 @@
             data-i18n="peekCards">查看可扫描卡片</button>
     <div id="ar-card-strip" class="ar-card-strip" hidden>
       <div class="ar-card-grid">
-        <figure class="card-figure">
+        <div class="card-frame">
           <img data-src="./assets/targets/card-preview-2.png" width="256" height="256"
                data-i18n-alt="cardV4" alt="新版方块鲸鲸卡片" />
-          <figcaption data-i18n="cardV4Label">新版方块卡</figcaption>
-        </figure>
-        <figure class="card-figure">
+        </div>
+        <div class="card-frame">
           <img data-src="./assets/targets/card-preview-0.png" width="256" height="366"
                data-i18n-alt="cardClassic" alt="经典款鲸鲸卡片" />
-          <figcaption data-i18n="cardClassicLabel">经典卡</figcaption>
-        </figure>
+        </div>
       </div>
       <p class="ar-card-note" data-i18n="cardStripNote">正反面均可扫描</p>
     </div>
