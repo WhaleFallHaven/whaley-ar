@@ -209,7 +209,7 @@
     }
   }
 
-  let helpers, loadAssets, preparation, runtime, starting = false, reload = false;
+  let helpers, loadAssets, forceReloadAssets = false, preparation, runtime, starting = false, reload = false;
   const arStage = document.getElementById('ar-stage');
   const fail = error => {
     console.error('Whaley startup:', error);
@@ -254,7 +254,7 @@
       let timer;
       try {
         helpers = helpers || await Promise.race([
-          import('./startup.js?v=4'),
+          import('./startup.js?v=5'),
           new Promise((_, reject) => {
             timer = setTimeout(() => reject(makeError('errRuntimeTimeout', true)), 30000);
           }),
@@ -262,9 +262,9 @@
       } catch (error) {
         throw error.key ? error : makeError('errRuntimeReload', true);
       } finally { clearTimeout(timer); }
-      loadAssets = loadAssets || helpers.createAssetLoader();
+      loadAssets = loadAssets || helpers.createAssetLoader(forceReloadAssets ? { cacheMode: 'reload' } : undefined);
       const assetsPromise = loadAssets();
-      const modulePromise = helpers.withTimeout(import('./ar.js?v=4'), 30000,
+      const modulePromise = helpers.withTimeout(import('./ar.js?v=5'), 30000,
         helpers.startupError('errRuntimeTimeout', true)).catch(error => {
           throw error.key ? error : helpers.startupError('errRuntimeReload', true);
         });
@@ -287,8 +287,10 @@
         // A successful HTTP response can still contain a corrupt image/atlas.
         // Do not make Retry reuse bytes that failed decoding or model validation.
         loadAssets = undefined;
+        forceReloadAssets = true;
         throw error;
       }
+      forceReloadAssets = false;
       return runtime;
     })();
     try { return await preparation; }
@@ -351,4 +353,12 @@
 
   // Opt-in startup: Start is immediately actionable and nothing downloads until tapped.
   setButton('btnReady', false);
+
+  // Register lightweight runtime-only Service Worker so repeat card scans use
+  // local cache (~0 VPS bandwidth) without pre-downloading any AR assets.
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }, { once: true });
+  }
 }());

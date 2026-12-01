@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import * as spine from 'spine-threejs';
 import { Controller } from 'mindar-image';
-import { decodeTexture, startupError } from './startup.js?v=4';
+import { decodeTexture, startupError } from './startup.js?v=5';
 import {
   attachAndStartVideo,
   createCameraVideo,
   requestCameraStream,
   stopCameraVideo,
-} from './video-helper.js?v=4';
+} from './video-helper.js?v=5';
 
 const TARGET_SPECS = [
   { index: 0, mirror: false }, // classic front

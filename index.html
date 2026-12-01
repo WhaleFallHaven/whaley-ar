@@ -36,24 +36,19 @@
   <link rel="preload" href="./assets/fonts/lxgw-wenkai-regular.woff2" as="font" type="font/woff2" crossorigin />
 
   <!-- The page shell initializes without waiting for any AR dependency. -->
-  <script defer src="./assets/js/i18n.js?v=4"></script>
-  <script defer src="./assets/js/app.js?v=4"></script>
+  <script defer src="./assets/js/i18n.js?v=5"></script>
+  <script defer src="./assets/js/app.js?v=5"></script>
 
-  <link rel="stylesheet" href="./assets/css/style.css?v=4" />
+  <link rel="stylesheet" href="./assets/css/style.css?v=5" />
   <title>鲸落港 · 鲸鲸 AR</title>
 
-  <!-- AR dependencies are loaded by app.js only after the user taps Start. -->
+  <!-- Single-origin vendored AR runtime — loaded by app.js only after the user taps Start. -->
   <script type="importmap">
       {
         "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js",
-          "spine-threejs": "https://cdn.jsdelivr.net/npm/@esotericsoftware/spine-threejs@4.2.95/dist/esm/spine-threejs.min.mjs",
-          "mindar-image": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js"
-        },
-        "integrity": {
-          "https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js": "sha384-fV/3dzi4eiEEAyJEEtFCmXv8gRy4AYNwnDxN+Ki3G97d4hZOliHXxM65JEZbgdsV",
-          "https://cdn.jsdelivr.net/npm/@esotericsoftware/spine-threejs@4.2.95/dist/esm/spine-threejs.min.mjs": "sha384-ITG30ZTdIDYbuU6+TwuTq301cS+ASo5VoYTGmxBMFwZ2+ex3+MDW1rH2sj0QcKaQ",
-          "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js": "sha384-hWwJbySAF+K3yQuqupwebOlSqX/EqF48nEWrP0b07KI4dPCptfGG63ldC2IgjRRg"
+          "three": "./assets/vendor/three/three.module.min.js",
+          "spine-threejs": "./assets/vendor/spine/spine-threejs.min.js",
+          "mindar-image": "./assets/vendor/mindar/mindar-image.prod.js"
         }
       }
   </script>

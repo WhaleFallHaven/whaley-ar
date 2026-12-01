@@ -27,11 +27,11 @@ The card is a physical keepsake from Whalefall Haven events, and Whaley lives on
 
 ## Capabilities and Constraints
 
-- A static site with no build step. `index.html` plus `assets/` (JS modules, CSS, Spine assets, MindAR targets). It runs on any static HTTPS host or localhost, since the camera needs a secure context.
-- The runtime loads from a single CDN (`cdn.jsdelivr.net`, no A-Frame and no duplicate Three.js):
-  - three 0.181.0
+- A 100% single-origin static site with no build step. `index.html`, `sw.js` (runtime-only cache for repeat visits), plus `assets/` (JS modules, CSS, self-hosted LXGW WenKai WOFF2 subsets, vendored runtime ESM, Spine assets, MindAR targets). It runs on any static HTTPS host or localhost, since the camera needs a secure context.
+- The runtime is vendored locally under `assets/vendor/` (zero external CDN or font requests at runtime; no A-Frame and no duplicate Three.js):
+  - three 0.181.0 (`three.module.min.js` + `three.core.min.js`)
   - mind-ar 1.2.5 (`mindar-image.prod.js` pure `Controller`)
-  - spine-threejs 4.2.95
+  - spine-threejs 4.2.95 (`spine-threejs.min.js`)
 - The AR target is `assets/targets/whaley-target-bothsides.mind`, holding 4 compiled targets: classic card front/back (indices 0 and 1) and v4 cube card front/back (indices 2 and 3). Back-side targets mirror the Spine character.
 - Whaley's Spine animations: `See` (greeting), `idle_adv`, `Idle_tired`.
 - Error states are localized and recoverable: camera denied, camera not found, timeouts. The camera stops when the page is hidden.

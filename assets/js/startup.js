@@ -60,7 +60,7 @@ export function waitForScene(scene, timeout = 15000) {
 
 // Keep completed files across retries, even when a sibling request fails.
 // Only publish a complete model after every response body has been read.
-export function createAssetLoader({ fetchAsset = (...args) => fetch(...args), timeout = 30000 } = {}) {
+export function createAssetLoader({ fetchAsset = (...args) => fetch(...args), timeout = 30000, cacheMode } = {}) {
   const cache = new Map();
   let pending;
   const files = {
@@ -75,7 +75,8 @@ export function createAssetLoader({ fetchAsset = (...args) => fetch(...args), ti
     let timer;
     const work = Promise.all(Object.entries(files).map(async ([key, [path, type]]) => {
       if (cache.has(key)) return [key, cache.get(key)];
-      const response = await fetchAsset(new URL('../' + path, import.meta.url), { signal: controller.signal });
+      const init = cacheMode ? { signal: controller.signal, cache: cacheMode } : { signal: controller.signal };
+      const response = await fetchAsset(new URL('../' + path, import.meta.url), init);
       if (!response.ok) throw startupError('errAssets');
       const value = await response[type]();
       // An aborted, older attempt must never overwrite a later retry's cache.

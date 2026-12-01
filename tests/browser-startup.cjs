@@ -40,16 +40,7 @@ async function openPage(t, options = {}) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   t.after(() => assert.deepEqual(errors, [], 'no uncaught browser errors'));
-  await page.route(/https:\/\/(use\.typekit\.net|p\.typekit\.net|store\.steampowered\.com)\//, route => route.abort());
-  // Optional local copies of the exact vendor versions keep repeat runs fast.
-  if (process.env.WHALEY_DEPENDENCY_CACHE) {
-    for (const [pattern, file] of [
-      ['https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js', 'mindar.js'],
-      ['https://cdn.jsdelivr.net/npm/@esotericsoftware/spine-threejs@4.2.95/dist/esm/spine-threejs.min.mjs', 'spine.mjs'],
-    ]) {
-      await page.route(pattern, route => route.fulfill({ path: path.join(process.env.WHALEY_DEPENDENCY_CACHE, file), contentType: 'text/javascript' }));
-    }
-  }
+  await page.route(/https:\/\/(store\.steampowered\.com|api\.xiaoheihe\.cn)\//, route => route.abort());
   return page;
 }
 
@@ -85,7 +76,7 @@ test('shell works without AR or font CDNs, including in iOS WeChat', async t => 
 
 test('blocked AR dependency presents Reload and leaves shell usable', async t => {
   const page = await openPage(t);
-  await page.route('**/mind-ar@1.2.5/**', route => route.abort());
+  await page.route('**/assets/vendor/mindar/**', route => route.abort());
   await page.goto(base);
   await ready(page);
   await page.locator('#start-button').click();
@@ -185,7 +176,7 @@ test('a failed texture is retryable and completed sibling assets are reused', as
 
 test('a failed Spine module leaves a translated, actionable shell', async t => {
   const page = await openPage(t);
-  await page.route('**/spine-threejs.min.mjs', route => route.abort());
+  await page.route('**/spine-threejs.min.js', route => route.abort());
   await page.goto(base);
   await ready(page);
   await page.locator('#start-button').click();

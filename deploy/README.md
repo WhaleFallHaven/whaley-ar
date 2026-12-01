@@ -23,3 +23,9 @@ Deploy this repo identically to each candidate host over HTTPS, then compare **P
      "https://<host>/assets/targets/whaley-target-bothsides.mind"
    ```
 3. **Route quality**: Check whether the VPS uses China-optimized peering (CN2 GIA / CMIN2 / AS9929 / SoftBank) rather than congested NTT / Cogent / 163 via `nexttrace`.
+
+## 3. Protecting a 512 GB/mo VPS Bandwidth Budget (Free Options)
+
+- **Expected usage**: With compressed `.mind` (~420 KB) + compressed `Whaley.png` (158 KB) + vendored JS (~595 KB gz / ~500 KB br) + WOFF2 fonts (118 KB), a cold first-time AR launch transfers **~1.2–1.3 MB**; repeat scans hit the browser cache and `sw.js` for **~0 KB**. That means `512 GB/mo` handles **~400,000+ cold AR visits/month**.
+- **Built-in free origin guards**: [nginx.conf](./nginx.conf) includes `limit_req` (`15 req/s`, `burst=30`), `limit_conn` (`20`/IP), and a `default_server` drop (`444`) for raw-IP / unknown-Host bot scans. Also set a bandwidth alert or auto-suspend threshold in your VPS panel so an unexpected spike can never cause overage charges.
+- **Free DDoS shield without hurting China speed**: Put your domain on **Cloudflare Free** in **DNS-only (grey cloud)** mode for fastest direct VPS routing from China, and flip **Proxy ON (orange cloud) + Under Attack Mode** only if an attack happens (keep your VPS origin IP unexposed in DNS history and restrict port 443 to Cloudflare IPs when proxied). Alternatively, test Cloudflare Free proxied or **Tencent EdgeOne Free** (HK/JP/SG edge without ICP) from China probes first to see if proxied speed is already acceptable.
