@@ -64,10 +64,10 @@ export function createAssetLoader({ fetchAsset = (...args) => fetch(...args), ti
   const cache = new Map();
   let pending;
   const files = {
-    skeleton: ['spine/Whaley.json?v=5', 'json'],
-    atlas: ['spine/Whaley.atlas.txt?v=5', 'text'],
-    texture: ['spine/Whaley.png?v=5', 'blob'],
-    target: ['targets/whaley-target-bothsides.mind?v=5', 'blob'],
+    skeleton: ['spine/Whaley.json?v=8', 'json'],
+    atlas: ['spine/Whaley.atlas.txt?v=8', 'text'],
+    texture: ['spine/Whaley.png?v=8', 'blob'],
+    target: ['targets/whaley-target-bothsides.mind?v=8', 'blob'],
   };
   return function loadAssets() {
     if (pending) return pending;
